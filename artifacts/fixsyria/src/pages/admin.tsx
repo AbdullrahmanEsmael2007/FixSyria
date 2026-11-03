@@ -17,6 +17,7 @@ import { BeforeAfter, StatusTrack } from '@/components/report-detail';
 import { PhotoPicker } from '@/components/photo-picker';
 import { AdminMiniMap } from '@/components/report-map';
 import { cn } from '@/lib/utils';
+import { MergeControl, MergedHistory, SupportBreakdown } from '@/components/report-merging';
 
 function useL() {
   const { lang } = useI18n();
@@ -137,6 +138,7 @@ function ManagePanel({ r, onClose }: { r: Report; onClose: () => void }) {
   const [uploading, setUploading] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [merging, setMerging] = useState(false);
 
   // Sync from server only when we have no unsaved local edits
   useEffect(() => {
@@ -146,7 +148,7 @@ function ManagePanel({ r, onClose }: { r: Report; onClose: () => void }) {
     }
   }, [r.repairPhotos, dirty, pending, saving]);
 
-  const busy = pending || uploading || saving > 0;
+  const busy = pending || uploading || saving > 0 || merging;
 
   const saveProof = async (v: string[]) => {
     setSaveErr(false);
@@ -221,6 +223,7 @@ function ManagePanel({ r, onClose }: { r: Report; onClose: () => void }) {
           <div className="h-36 overflow-hidden rounded-2xl">
             <AdminMiniMap reports={[r]} selectedId={r.id} onSelect={() => {}} />
           </div>
+          <SupportBreakdown r={r} />
           <StatusTrack status={r.status} />
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('setStatus')}</p>
@@ -243,7 +246,7 @@ function ManagePanel({ r, onClose }: { r: Report; onClose: () => void }) {
             <p className="mb-3 text-xs text-muted-foreground">{t('proofHint')}</p>
             <BeforeAfter before={r.photos[0]} after={proof[0]} />
             <div className="mt-3">
-              <PhotoPicker value={proof} onChange={onProof} onUploadingChange={setUploading} disabled={pending} preserveExisting label={t('uploadProof')} testId="proof" onBeforeLogin={() => saveIntent({ kind: 'proof', id: r.id })} />
+              <PhotoPicker value={proof} onChange={onProof} onUploadingChange={setUploading} max={proof.length + 5} disabled={busy} preserveExisting label={t('uploadProof')} testId="proof" onBeforeLogin={() => saveIntent({ kind: 'proof', id: r.id })} />
             </div>
             {saveErr && (
               <button data-testid="button-retry-proof" disabled={busy} onClick={() => saveProof(proof)} className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-secondary text-sm font-semibold disabled:opacity-40">
@@ -257,6 +260,9 @@ function ManagePanel({ r, onClose }: { r: Report; onClose: () => void }) {
               </button>
             )}
           </div>
+          <MergedHistory reports={r.mergedReports} />
+          <MergeControl source={r} blocked={pending || uploading || saving > 0 || dirty || saveErr} onPendingChange={setMerging}
+            onMerged={(tg) => { toast({ title: L('Reports merged', 'تم دمج البلاغين'), description: `#${r.id} → #${tg.id}` }); onClose(); }} />
           {confirmDel ? (
             <DeleteConfirm r={r} onCancel={() => setConfirmDel(false)} onDeleted={() => { toast({ title: L('Report deleted', 'تم حذف البلاغ') }); onClose(); }} />
           ) : (

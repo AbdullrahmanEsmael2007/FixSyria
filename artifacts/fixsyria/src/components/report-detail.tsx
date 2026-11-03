@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGetReport, getGetReportQueryKey } from '@workspace/api-client-react';
-import { Clock, Link2, MapPin, Navigation, X } from 'lucide-react';
+import { Clock, GitMerge, Link2, MapPin, Navigation, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/lib/i18n';
 import { ago, catIcon, fmtDistance, rDesc, rLoc, rTitle, STATUSES, STATUS_COLOR } from '@/lib/domain';
 import { POLL, useVote } from '@/hooks/use-fixsyria';
 import { Photo, StatusPill, UpvoteButton } from './bits';
 import { cn } from '@/lib/utils';
+import { MergedHistory, SupportBreakdown } from './report-merging';
+import { LandmarkPhotoNote } from './landmark-photo-credit';
 
 export function StatusTrack({ status }: { status: (typeof STATUSES)[number] }) {
   const { t } = useI18n();
@@ -35,6 +37,7 @@ export function StatusTrack({ status }: { status: (typeof STATUSES)[number] }) {
 export function BeforeAfter({ before, after }: { before?: string; after?: string }) {
   const { t } = useI18n();
   return (
+    <div className="space-y-2">
     <div className="grid grid-cols-2 gap-1.5 overflow-hidden rounded-2xl">
       {[{ src: before, l: t('before'), c: 'var(--st-open)' }, { src: after, l: t('after'), c: 'var(--st-done)' }].map((x) => (
         <div key={x.l} className="relative aspect-[4/3]">
@@ -42,6 +45,9 @@ export function BeforeAfter({ before, after }: { before?: string; after?: string
           <span className="absolute start-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white" style={{ background: `hsl(${x.c})` }}>{x.l}</span>
         </div>
       ))}
+    </div>
+    <LandmarkPhotoNote src={before} />
+    <LandmarkPhotoNote src={after} />
     </div>
   );
 }
@@ -101,6 +107,12 @@ export function ReportDetail({ id, onClose }: { id: number; onClose: () => void 
         )}
       </div>
       <div className="space-y-5 p-5">
+        <LandmarkPhotoNote src={photos[photoIdx]} />
+        {r.redirectedFromId != null && (
+          <p data-testid="banner-merged-redirect" className="flex items-start gap-2 rounded-xl bg-[hsl(var(--st-prog)/0.2)] p-3 text-sm font-semibold">
+            <GitMerge className="mt-0.5 size-4 shrink-0" />{lang === 'ar' ? `تم دمج البلاغ #${r.redirectedFromId} في هذا البلاغ. أدلته محفوظة أدناه.` : `Report #${r.redirectedFromId} was merged into this one. Its evidence is kept below.`}
+          </p>
+        )}
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={r.status} />
@@ -121,6 +133,13 @@ export function ReportDetail({ id, onClose }: { id: number; onClose: () => void 
             <BeforeAfter before={r.photos[0]} after={r.repairPhotos[0]} />
           </div>
         )}
+        {r.repairPhotos.length > 1 && (
+          <div className="flex flex-wrap gap-1.5">
+            {r.repairPhotos.map((p, i) => <a key={p + i} href={p} target="_blank" rel="noreferrer" className="size-14 overflow-hidden rounded-lg"><img src={p} alt="" className="size-full object-cover" /></a>)}
+          </div>
+        )}
+        <MergedHistory reports={r.mergedReports} />
+        <SupportBreakdown r={r} />
         <div className="flex items-center gap-2">
           <UpvoteButton r={r} onVote={doVote} pending={pending} size="lg" />
           <a data-testid="link-directions" href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}`} target="_blank" rel="noreferrer" aria-label={t('directions')} className="flex size-12 items-center justify-center rounded-full bg-secondary transition active:scale-95">

@@ -35,7 +35,9 @@ import type {
   MobileTokenExchangeSuccess,
   Report,
   ReportInput,
+  ReportMergeInput,
   ReportUpdate,
+  SubmissionConflict,
   Summary,
   UploadUrlRequest,
   UploadUrlResponse,
@@ -865,7 +867,7 @@ return customFetch<Report>(getCreateReportUrl(),
 
 export const getCreateReportMutationKey = () => ['createReport'] as const;
 
-export const getCreateReportMutationOptions = <TError = ErrorType<DuplicateResult>,
+export const getCreateReportMutationOptions = <TError = ErrorType<DuplicateResult | SubmissionConflict>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReport>>, TError,CreateReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createReport>>, TError,CreateReportMutationVariables, TContext> => {
 
@@ -894,10 +896,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateReportMutationResult = NonNullable<Awaited<ReturnType<typeof createReport>>>
     export type CreateReportMutationBody = BodyType<ReportInput>
-    export type CreateReportMutationError = ErrorType<DuplicateResult>
+    export type CreateReportMutationError = ErrorType<DuplicateResult | SubmissionConflict>
     export type CreateReportMutationVariables = {data: BodyType<ReportInput>}
 
-    export const useCreateReport = <TError = ErrorType<DuplicateResult>,
+    export const useCreateReport = <TError = ErrorType<DuplicateResult | SubmissionConflict>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReport>>, TError,CreateReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createReport>>,
@@ -1343,6 +1345,95 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getUpvoteReportMutationOptions(options), queryClient);
+    }
+
+export const getMergeReportUrl = (id: number,) => {
+
+
+
+
+  return `/api/reports/${id}/merge`
+}
+
+/**
+ * @summary Merge a duplicate into a chosen report without deleting its provenance
+ */
+export const mergeReport = async (id: number,
+    reportMergeInput: ReportMergeInput, options?: Parameters<typeof customFetch>[1]): Promise<Report> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Report>(getMergeReportUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reportMergeInput)
+  }
+);}
+
+
+
+
+
+export const getMergeReportMutationKey = () => ['mergeReport'] as const;
+
+export const getMergeReportMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mergeReport>>, TError,MergeReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof mergeReport>>, TError,MergeReportMutationVariables, TContext> => {
+
+const mutationKey = getMergeReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof mergeReport>>, MergeReportMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  mergeReport(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MergeReportMutationResult = NonNullable<Awaited<ReturnType<typeof mergeReport>>>
+    export type MergeReportMutationBody = BodyType<ReportMergeInput>
+    export type MergeReportMutationError = ErrorType<void>
+    export type MergeReportMutationVariables = {id: number;data: BodyType<ReportMergeInput>}
+
+    /**
+ * @summary Merge a duplicate into a chosen report without deleting its provenance
+ */
+export const useMergeReport = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mergeReport>>, TError,MergeReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof mergeReport>>,
+        TError,
+        MergeReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMergeReportMutationOptions(options), queryClient);
     }
 
 export const getGetSummaryUrl = () => {

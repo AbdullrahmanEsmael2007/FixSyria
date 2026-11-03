@@ -9,4 +9,5 @@
 export type FindDuplicatesParams = {
 lat: number;
 lng: number;
+category?: string;
 };

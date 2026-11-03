@@ -15,6 +15,12 @@ The user explicitly asked, “please always save everything,” after a resolved
 
 **How to apply:** Preserve report data and repair proof across status changes; automatically persist edits and retain recoverable drafts when saving fails.
 
+Demo incident images must be generated entirely with AI from text prompts and should depict recognizable Syrian places and landmarks, especially Homs's Old Clock. Do not use real photographs or real-photo references.
+
+**Why:** The user changed the image direction on November 3, 2026: use AI-generated images of real places, not real photographs.
+
+**How to apply:** Describe each landmark accurately in the generation prompt, visibly label generated scenes as demo imagery (not incident evidence), and keep location labels consistent with the actual place depicted.
+
 The publicly accessible CARTO basemap endpoint returned visible API-key-required watermark tiles during initial implementation despite HTTP 200 responses.
 
 **Why:** Successful tile HTTP responses did not mean usable geographic imagery.

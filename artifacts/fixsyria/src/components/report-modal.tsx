@@ -71,9 +71,10 @@ export function ReportModal({ open, onClose, start, onCreated }: {
     sessionStorage.setItem(DRAFT_KEY,JSON.stringify({photos,pos,city,location,category,title,desc}));
   }, [open, photos, pos, city, location, category, title, desc]);
 
+  const dupParams = { lat: pos.lat, lng: pos.lng, ...(category ? { category } : {}) };
   const dupQuery = useFindDuplicates(
-    { lat: pos.lat, lng: pos.lng },
-    { query: { queryKey: getFindDuplicatesQueryKey({ lat: pos.lat, lng: pos.lng }), enabled: open && stage !== 1 } },
+    dupParams,
+    { query: { queryKey: getFindDuplicatesQueryKey(dupParams), enabled: open && stage !== 1 } },
   );
 
   const pick = (lat: number, lng: number) => {
@@ -92,19 +93,26 @@ export function ReportModal({ open, onClose, start, onCreated }: {
     } finally { setGeoBusy(false); }
   };
 
-  const reset = () => { sessionStorage.removeItem(DRAFT_KEY); setPhotos([]); setLocation(''); setCategory(null); setTitle(''); setDesc(''); };
+  const reset = () => { sessionStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem('fs:submission'); setPhotos([]); setLocation(''); setCategory(null); setTitle(''); setDesc(''); };
   const done = (r: Report) => { invalidate(r.id); toast({ title: t('created') }); reset(); onCreated(r); };
 
   const doCreate = async (allowDuplicate: boolean) => {
     if (!category) return;
     setBusy(true);
     try {
+      const input = {
+        title: title.trim(), titleAr: lang === 'ar' ? title.trim() : undefined,
+        description: desc.trim() || undefined, category, city, location: location.trim(),
+        lat: pos.lat, lng: pos.lng, photos,
+      };
+      // Retain the same key across retries/reloads, including the different-issue override.
+      const signature = JSON.stringify(input);
+      let prior: {key:string;signature:string} | null = null;
+      try { prior = JSON.parse(sessionStorage.getItem('fs:submission') || 'null'); } catch { /* Replace an invalid draft key. */ }
+      const idempotencyKey = prior?.signature === signature ? prior.key : crypto.randomUUID();
+      sessionStorage.setItem('fs:submission',JSON.stringify({key:idempotencyKey,signature}));
       const r = await create.mutateAsync({
-        data: {
-          title: title.trim(), titleAr: lang === 'ar' ? title.trim() : undefined,
-          description: desc.trim() || undefined, category, city, location: location.trim(),
-          lat: pos.lat, lng: pos.lng, photos, allowDuplicate,
-        },
+        data: { ...input, allowDuplicate, idempotencyKey },
       });
       done(r);
     } catch (e) {
@@ -129,10 +137,10 @@ export function ReportModal({ open, onClose, start, onCreated }: {
 
   const voteDup = async (r: Report) => {
     setBusy(true);
-    const res = await vote(r.id, photos[0]);
+    const res = await vote(r.id, photos);
     setBusy(false);
     toast({ title: res.msg, variant: res.ok ? 'default' : 'destructive' });
-    if (res.ok) { reset(); onCreated(r); }
+    if (res.ok) { reset(); onCreated(res.report); }
   };
 
   const step1Ok = photos.length > 0 && location.trim().length > 0 && !uploading;
@@ -219,7 +227,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
               {stage === 'dup' && (
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">{t('dupBody')}</p>
-                  {dups.slice(0, 3).map((d) => (
+                  {dups.map((d) => (
                     <div key={d.id} data-testid={`card-duplicate-${d.id}`} className="overflow-hidden rounded-2xl border">
                       <div className="flex gap-3 p-3">
                         <Photo src={d.photos[0]} alt="" className="size-20 shrink-0 rounded-xl" />
@@ -227,10 +235,11 @@ export function ReportModal({ open, onClose, start, onCreated }: {
                           <StatusPill status={d.status} />
                           <p className="mt-1.5 line-clamp-2 font-semibold leading-snug">{rTitle(d, lang)}</p>
                           <p className="truncate text-xs text-muted-foreground">{rLoc(d, lang)} · {d.upvotes} {t('upvotes')}</p>
+                          <p className="mt-1 text-xs font-medium text-muted-foreground">{t(`cat_${d.category}`)} · {Math.round(d.distance ?? 0)} {t('metresAway')}</p>
                         </div>
                       </div>
-                      <button data-testid={`button-dup-yes-${d.id}`} disabled={busy || d.voted} onClick={() => voteDup(d)} className="flex h-12 w-full items-center justify-center gap-2 bg-foreground text-sm font-semibold text-background disabled:opacity-50">
-                        {busy && <Loader2 className="size-4 animate-spin" />}{d.voted ? t('alreadyVoted') : t('dupYes')}
+                      <button data-testid={`button-dup-yes-${d.id}`} disabled={busy} onClick={() => voteDup(d)} className="flex min-h-12 w-full items-center justify-center gap-2 bg-foreground px-3 py-2 text-sm font-semibold text-background disabled:opacity-50">
+                        {busy && <Loader2 className="size-4 animate-spin" />}{d.voted ? t('dupAddEvidence') : t('dupYes')}
                       </button>
                     </div>
                   ))}

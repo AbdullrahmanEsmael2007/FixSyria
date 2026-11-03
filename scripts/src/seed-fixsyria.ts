@@ -1,6 +1,11 @@
 import { db, reportsTable, pool } from "@workspace/db";
 import { logger } from "./seed-logger";
 import { homsSamples } from "./homs-samples";
+import { readFile } from "node:fs/promises";
+
+const landmarks=JSON.parse(await readFile(new URL("../../artifacts/fixsyria/src/lib/landmark-photos.json",import.meta.url),"utf8")) as {
+  reports: {city:string;title:string;photos:string[];repairPhotos?:string[]}[]
+};
 
 const samples = [
   {title:"Deep pothole on Al-Mazzeh highway",titleAr:"حفرة عميقة على أوتوستراد المزة",description:"A deep pothole in the right-hand lane is damaging cars and forcing traffic to swerve. Please approach carefully.",descriptionAr:"حفرة عميقة في المسرب الأيمن تضر بالسيارات وتجبر السائقين على الانحراف.",category:"roads",city:"Damascus",location:"Al-Mazzeh highway, near the university",locationAr:"أوتوستراد المزة، بالقرب من الجامعة",lat:33.5069,lng:36.2698,status:"pending",upvotes:128,urgent:true,photos:["/images/sample-road.jpg"]},
@@ -18,9 +23,14 @@ try {
     await tx.execute((await import("drizzle-orm")).sql`select pg_advisory_xact_lock(9264138)`);
     const existing=await tx.select({id:reportsTable.id}).from(reportsTable).limit(1);
     if(existing.length) {logger("Seed skipped: reports already exist");return;}
-    await tx.insert(reportsTable).values([...samples,...homsSamples].map((s,i)=>({
-      ...s, repairPhotos:s.repairPhotos || [], createdAt:new Date(Date.now()-(i+1)*3600000*6),
-    })));
+    await tx.insert(reportsTable).values([...samples,...homsSamples].map((s,i)=>{
+      const local=landmarks.reports.find(r=>r.city===s.city && r.title===s.title);
+      return {
+        ...s, photos:[...new Set([...(local?.photos??[]),...s.photos])],
+        repairPhotos:[...new Set([...(local?.repairPhotos??[]),...(s.repairPhotos || [])])],
+        createdAt:new Date(Date.now()-(i+1)*3600000*6),
+      };
+    }));
     logger("Created illustrative sample reports, including the Homs demo collection");
   });
 } finally { await pool.end(); }

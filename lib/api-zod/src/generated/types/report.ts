@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MergedReport } from './mergedReport';
 import type { ReportCategory } from './reportCategory';
 import type { ReportStatus } from './reportStatus';
 
@@ -29,4 +30,8 @@ export interface Report {
   voted: boolean;
   urgent: boolean;
   distance?: number;
+  redirectedFromId?: number;
+  recordedUpvotes?: number;
+  demoUpvotes?: number;
+  mergedReports?: MergedReport[];
 }

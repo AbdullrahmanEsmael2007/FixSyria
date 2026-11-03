@@ -9,6 +9,5 @@ import type { ReportUpdateStatus } from './reportUpdateStatus';
 
 export interface ReportUpdate {
   status?: ReportUpdateStatus;
-  /** @maxItems 5 */
   repairPhotos?: string[];
 }

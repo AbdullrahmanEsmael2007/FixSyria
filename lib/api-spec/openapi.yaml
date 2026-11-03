@@ -108,19 +108,23 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Report"}
         "409":
-          description: Duplicate exists within 20 meters
+          description: Possible duplicate within 50 meters or conflicting submission key
           content:
             application/json:
-              schema: {$ref: "#/components/schemas/DuplicateResult"}
+              schema:
+                oneOf:
+                  - {$ref: "#/components/schemas/DuplicateResult"}
+                  - {$ref: "#/components/schemas/SubmissionConflict"}
   /reports/duplicates:
     get:
       operationId: findDuplicates
       parameters:
         - {name: lat, in: query, required: true, schema: {type: number}}
         - {name: lng, in: query, required: true, schema: {type: number}}
+        - {name: category, in: query, schema: {type: string}}
       responses:
         "200":
-          description: Open reports within 20 meters
+          description: Possible open matches within 50 meters, same category first
           content:
             application/json:
               schema: {type: array, items: {$ref: "#/components/schemas/Report"}}
@@ -155,6 +159,7 @@ paths:
         "204": {description: Report deleted}
         "403": {description: Switch to demo admin first}
         "404": {description: Report not found}
+        "409": {description: Merged reports are retained to preserve evidence and links}
   /reports/{id}/upvote:
     parameters:
       - {name: id, in: path, required: true, schema: {type: integer}}
@@ -171,6 +176,27 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Report"}
+  /reports/{id}/merge:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      operationId: mergeReport
+      summary: Merge a duplicate into a chosen report without deleting its provenance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ReportMergeInput"}
+      responses:
+        "200":
+          description: Combined target report, retaining its status and location
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Report"}
+        "400": {description: Invalid merge or same source and target}
+        "403": {description: Demo management access required}
+        "404": {description: Report not found}
+        "409": {description: A report changed or was merged; refresh before confirming}
   /summary:
     get:
       operationId: getSummary
@@ -269,10 +295,42 @@ components:
         voted: {type: boolean}
         urgent: {type: boolean}
         distance: {type: number}
+        redirectedFromId: {type: integer}
+        recordedUpvotes: {type: integer}
+        demoUpvotes: {type: integer}
+        mergedReports: {type: array, items: {$ref: "#/components/schemas/MergedReport"}}
+    MergedReport:
+      type: object
+      required: [id, title, titleAr, description, descriptionAr, location, locationAr, lat, lng, status, photos, repairPhotos, createdAt, mergedAt]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        titleAr: {type: string}
+        description: {type: string}
+        descriptionAr: {type: string}
+        location: {type: string}
+        locationAr: {type: string}
+        lat: {type: number}
+        lng: {type: number}
+        status: {type: string}
+        city: {type: string}
+        category: {type: string}
+        photos: {type: array, items: {type: string}}
+        repairPhotos: {type: array, items: {type: string}}
+        createdAt: {type: string}
+        mergedAt: {type: string}
+    ReportMergeInput:
+      type: object
+      required: [targetId, targetUpdatedAt, sourceUpdatedAt]
+      properties:
+        targetId: {type: integer, minimum: 1}
+        targetUpdatedAt: {type: string}
+        sourceUpdatedAt: {type: string}
     ReportInput:
       type: object
-      required: [title, category, city, location, lat, lng, photos]
+      required: [title, category, city, location, lat, lng, photos, idempotencyKey]
       properties:
+        idempotencyKey: {type: string, format: uuid}
         title: {type: string, minLength: 3, maxLength: 160}
         titleAr: {type: string, maxLength: 160}
         description: {type: string, maxLength: 3000}
@@ -288,17 +346,23 @@ components:
       minProperties: 1
       properties:
         status: {type: string, enum: [pending, scheduled, in_progress, resolved]}
-        repairPhotos: {type: array, items: {type: string}, maxItems: 5}
+        repairPhotos: {type: array, items: {type: string}}
     VoteInput:
       type: object
       properties:
         photo: {type: string}
+        photos: {type: array, items: {type: string}, maxItems: 5}
     DuplicateResult:
       type: object
       required: [error, duplicates]
       properties:
         error: {type: string}
         duplicates: {type: array, items: {$ref: "#/components/schemas/Report"}}
+    SubmissionConflict:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
     Summary:
       type: object
       required: [total, open, inProgress, resolved, upvotes]

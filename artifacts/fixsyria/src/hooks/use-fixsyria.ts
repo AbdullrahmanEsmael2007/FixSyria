@@ -68,11 +68,13 @@ export function useVote() {
   const fn = useRef(m.mutateAsync);
   fn.current = m.mutateAsync;
   const vote = useCallback(
-    async (id: number, photo?: string) => {
+    async (id: number, photo?: string | string[]) => {
       try {
-        await fn.current({ id, data: photo ? { photo } : {} });
+        const photos = photo ? (Array.isArray(photo) ? photo : [photo]) : [];
+        const report = await fn.current({ id, data: photos.length ? { photos } : {} });
         invalidate(id);
-        return { ok: true as const, msg: t('upvoteThanks') };
+        if(report.id !== id) invalidate(report.id);
+        return { ok: true as const, msg: t(photos.length ? 'evidenceSaved' : 'upvoteThanks'), report };
       } catch (e) {
         const status = (e as { status?: number }).status;
         invalidate(id);

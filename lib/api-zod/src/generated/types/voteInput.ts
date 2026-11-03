@@ -8,4 +8,6 @@
 
 export interface VoteInput {
   photo?: string;
+  /** @maxItems 5 */
+  photos?: string[];
 }

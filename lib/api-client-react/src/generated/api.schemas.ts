@@ -63,6 +63,25 @@ export const ReportStatus = {
   resolved: 'resolved',
 } as const;
 
+export interface MergedReport {
+  id: number;
+  title: string;
+  titleAr: string;
+  description: string;
+  descriptionAr: string;
+  location: string;
+  locationAr: string;
+  lat: number;
+  lng: number;
+  status: string;
+  city?: string;
+  category?: string;
+  photos: string[];
+  repairPhotos: string[];
+  createdAt: string;
+  mergedAt: string;
+}
+
 export interface Report {
   id: number;
   title: string;
@@ -84,6 +103,17 @@ export interface Report {
   voted: boolean;
   urgent: boolean;
   distance?: number;
+  redirectedFromId?: number;
+  recordedUpvotes?: number;
+  demoUpvotes?: number;
+  mergedReports?: MergedReport[];
+}
+
+export interface ReportMergeInput {
+  /** @minimum 1 */
+  targetId: number;
+  targetUpdatedAt: string;
+  sourceUpdatedAt: string;
 }
 
 export type ReportInputCategory = typeof ReportInputCategory[keyof typeof ReportInputCategory];
@@ -109,6 +139,7 @@ export const ReportInputCity = {
 } as const;
 
 export interface ReportInput {
+  idempotencyKey: string;
   /**
      * @minLength 3
      * @maxLength 160
@@ -155,17 +186,22 @@ export const ReportUpdateStatus = {
 
 export interface ReportUpdate {
   status?: ReportUpdateStatus;
-  /** @maxItems 5 */
   repairPhotos?: string[];
 }
 
 export interface VoteInput {
   photo?: string;
+  /** @maxItems 5 */
+  photos?: string[];
 }
 
 export interface DuplicateResult {
   error: string;
   duplicates: Report[];
+}
+
+export interface SubmissionConflict {
+  error: string;
 }
 
 export interface Summary {
@@ -227,5 +263,6 @@ export const ListReportsSort = {
 export type FindDuplicatesParams = {
 lat: number;
 lng: number;
+category?: string;
 };
 

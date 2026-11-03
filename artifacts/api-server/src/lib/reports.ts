@@ -1,5 +1,5 @@
 import { db, reportsTable, votesTable, type Report } from "@workspace/db";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, ne, sql, isNull, inArray } from "drizzle-orm";
 import type { Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 
@@ -22,23 +22,55 @@ export function distanceExpression(lat: number, lng: number) {
 
 export function nearbyCondition(lat: number, lng: number) {
   return and(
+    isNull(reportsTable.mergedIntoId),
     ne(reportsTable.status, "resolved"),
-    sql`${reportsTable.lat} between ${lat - 0.0002} and ${lat + 0.0002}`,
-    sql`${reportsTable.lng} between ${lng - 0.0003} and ${lng + 0.0003}`,
-    sql`${distanceExpression(lat,lng)} <= 20`
+    sql`${reportsTable.lat} between ${lat - 0.0005} and ${lat + 0.0005}`,
+    sql`${reportsTable.lng} between ${lng - 0.0007} and ${lng + 0.0007}`,
+    sql`${distanceExpression(lat,lng)} <= 50`
   );
 }
 
+export type ReportTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Call under the shared write lock for mutations, so merges cannot race a write. */
+export async function canonicalReport(id: number, tx: ReportTransaction | typeof db = db): Promise<Report | undefined> {
+  const visited = new Set<number>();
+  let current = id;
+  while(!visited.has(current)) {
+    visited.add(current);
+    const [row] = await tx.select().from(reportsTable).where(eq(reportsTable.id,current));
+    if(!row || !row.mergedIntoId) return row;
+    current = row.mergedIntoId;
+  }
+  throw new Error("Invalid report merge cycle");
+}
+
 export async function presentReports(rows: Report[], voter: string, lat?: number, lng?: number) {
+  if(!rows.length) return [];
   const votes = await db.select({id:votesTable.reportId}).from(votesTable).where(eq(votesTable.voter,voter));
   const voted = new Set(votes.map(v=>v.id));
-  return rows.map(row => ({
-    ...row,
+  const ids = rows.map(r=>r.id);
+  const counts = await db.select({id:votesTable.reportId,count:sql<number>`count(*)::int`})
+    .from(votesTable).where(inArray(votesTable.reportId,ids)).groupBy(votesTable.reportId);
+  const countById = new Map(counts.map(r=>[r.id,r.count]));
+  const archived = await db.select().from(reportsTable).where(inArray(reportsTable.mergedIntoId,ids));
+  return rows.map(row => {
+    const {creationKey,creationFingerprint,mergedIntoId,mergedAt,...fields} = row;
+    return ({
+    ...fields,
     createdAt:row.createdAt.toISOString(),
     updatedAt:row.updatedAt.toISOString(),
     voted:voted.has(row.id),
+    recordedUpvotes:countById.get(row.id) ?? 0,
+    demoUpvotes:Math.max(0,row.upvotes-(countById.get(row.id) ?? 0)),
+    mergedReports:archived.filter(source=>source.mergedIntoId===row.id).map(source=>({
+      id:source.id,title:source.title,titleAr:source.titleAr,description:source.description,descriptionAr:source.descriptionAr,
+      city:source.city,category:source.category,
+      location:source.location,locationAr:source.locationAr,lat:source.lat,lng:source.lng,status:source.status,
+      photos:source.photos,repairPhotos:source.repairPhotos,createdAt:source.createdAt.toISOString(),mergedAt:source.mergedAt!.toISOString(),
+    })),
     ...(lat !== undefined && lng !== undefined ? {distance:haversine(lat,lng,row.lat,row.lng)} : {}),
-  }));
+  });});
 }
 
 function haversine(lat:number,lng:number,a:number,b:number) {

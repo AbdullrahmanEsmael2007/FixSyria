@@ -9,6 +9,7 @@ import type { ReportInputCategory } from './reportInputCategory';
 import type { ReportInputCity } from './reportInputCity';
 
 export interface ReportInput {
+  idempotencyKey: string;
   /**
      * @minLength 3
      * @maxLength 160

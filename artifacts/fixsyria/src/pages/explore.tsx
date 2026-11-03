@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '@/hooks/use-demo-auth';
 import {
-  useGetSummary, useListReports, getGetSummaryQueryKey, getListReportsQueryKey,
+  useGetSummary, useListReports, useGetReport, getGetReportQueryKey, getGetSummaryQueryKey, getListReportsQueryKey,
   type ListReportsParams, type ListReportsSort, type Report,
 } from '@workspace/api-client-react';
 import { ChevronUp, GraduationCap, Loader2, LocateFixed, Plus, RotateCw, Search, SearchX, X } from 'lucide-react';
@@ -59,6 +59,10 @@ export default function Explore() {
   const list = useListReports(params, { query: { queryKey: getListReportsQueryKey(params), refetchInterval: POLL, placeholderData: (prev) => prev } });
   const summary = useGetSummary({ query: { queryKey: getGetSummaryQueryKey(), refetchInterval: POLL } });
   const reports = list.data ?? [];
+  const linked = useGetReport(selected ?? 0, { query: {
+    queryKey: getGetReportQueryKey(selected ?? 0), enabled: selected != null && !reports.some(r=>r.id===selected),
+  } });
+  const selectedReport = reports.find(r=>r.id===selected) ?? (selected != null ? linked.data : undefined);
 
   // Resume a report flow interrupted by sign-in
   useEffect(() => {
@@ -69,11 +73,11 @@ export default function Explore() {
 
   useEffect(() => {
     if (selected == null) return;
-    const r = reports.find((x) => x.id === selected);
+    const r = selectedReport;
     if (r) setFly({ lat: r.lat, lng: r.lng, zoom: 16, key: Date.now() });
     // only when the selection changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
+  }, [selected, selectedReport?.id]);
 
   const goCity = (c: CityId | '') => {
     setCity(c);
@@ -204,7 +208,7 @@ export default function Explore() {
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-background">
       <div className="absolute inset-0 z-0">
-        <ReportMap reports={reports} selectedId={selected} onSelect={setSelected} fly={fly} me={me} />
+        <ReportMap reports={reports} selectedId={selectedReport?.id ?? selected} onSelect={setSelected} fly={fly} me={me} />
       </div>
 
       {/* Top bar */}

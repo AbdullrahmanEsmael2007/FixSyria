@@ -104,7 +104,28 @@ export const ListReportsResponseItem = zod.object({
   "updatedAt": zod.string(),
   "voted": zod.boolean(),
   "urgent": zod.boolean(),
-  "distance": zod.number().optional()
+  "distance": zod.number().optional(),
+  "redirectedFromId": zod.number().int().optional(),
+  "recordedUpvotes": zod.number().int().optional(),
+  "demoUpvotes": zod.number().int().optional(),
+  "mergedReports": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "titleAr": zod.string(),
+  "description": zod.string(),
+  "descriptionAr": zod.string(),
+  "location": zod.string(),
+  "locationAr": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "status": zod.string(),
+  "city": zod.string().optional(),
+  "category": zod.string().optional(),
+  "photos": zod.array(zod.string()),
+  "repairPhotos": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "mergedAt": zod.string()
+})).optional()
 })
 export const ListReportsResponse = zod.array(ListReportsResponseItem)
 
@@ -129,6 +150,7 @@ export const createReportBodyPhotosMax = 5;
 
 
 export const CreateReportBody = zod.object({
+  "idempotencyKey": zod.string().uuid(),
   "title": zod.string().min(createReportBodyTitleMin).max(createReportBodyTitleMax),
   "titleAr": zod.string().max(createReportBodyTitleArMax).optional(),
   "description": zod.string().max(createReportBodyDescriptionMax).optional(),
@@ -161,13 +183,35 @@ export const CreateReportResponse = zod.object({
   "updatedAt": zod.string(),
   "voted": zod.boolean(),
   "urgent": zod.boolean(),
-  "distance": zod.number().optional()
+  "distance": zod.number().optional(),
+  "redirectedFromId": zod.number().int().optional(),
+  "recordedUpvotes": zod.number().int().optional(),
+  "demoUpvotes": zod.number().int().optional(),
+  "mergedReports": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "titleAr": zod.string(),
+  "description": zod.string(),
+  "descriptionAr": zod.string(),
+  "location": zod.string(),
+  "locationAr": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "status": zod.string(),
+  "city": zod.string().optional(),
+  "category": zod.string().optional(),
+  "photos": zod.array(zod.string()),
+  "repairPhotos": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "mergedAt": zod.string()
+})).optional()
 })
 
 
 export const FindDuplicatesQueryParams = zod.object({
   "lat": zod.coerce.number(),
-  "lng": zod.coerce.number()
+  "lng": zod.coerce.number(),
+  "category": zod.coerce.string().optional()
 })
 
 export const FindDuplicatesResponseItem = zod.object({
@@ -190,7 +234,28 @@ export const FindDuplicatesResponseItem = zod.object({
   "updatedAt": zod.string(),
   "voted": zod.boolean(),
   "urgent": zod.boolean(),
-  "distance": zod.number().optional()
+  "distance": zod.number().optional(),
+  "redirectedFromId": zod.number().int().optional(),
+  "recordedUpvotes": zod.number().int().optional(),
+  "demoUpvotes": zod.number().int().optional(),
+  "mergedReports": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "titleAr": zod.string(),
+  "description": zod.string(),
+  "descriptionAr": zod.string(),
+  "location": zod.string(),
+  "locationAr": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "status": zod.string(),
+  "city": zod.string().optional(),
+  "category": zod.string().optional(),
+  "photos": zod.array(zod.string()),
+  "repairPhotos": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "mergedAt": zod.string()
+})).optional()
 })
 export const FindDuplicatesResponse = zod.array(FindDuplicatesResponseItem)
 
@@ -219,7 +284,28 @@ export const GetReportResponse = zod.object({
   "updatedAt": zod.string(),
   "voted": zod.boolean(),
   "urgent": zod.boolean(),
-  "distance": zod.number().optional()
+  "distance": zod.number().optional(),
+  "redirectedFromId": zod.number().int().optional(),
+  "recordedUpvotes": zod.number().int().optional(),
+  "demoUpvotes": zod.number().int().optional(),
+  "mergedReports": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "titleAr": zod.string(),
+  "description": zod.string(),
+  "descriptionAr": zod.string(),
+  "location": zod.string(),
+  "locationAr": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "status": zod.string(),
+  "city": zod.string().optional(),
+  "category": zod.string().optional(),
+  "photos": zod.array(zod.string()),
+  "repairPhotos": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "mergedAt": zod.string()
+})).optional()
 })
 
 
@@ -227,13 +313,9 @@ export const UpdateReportParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
-export const updateReportBodyRepairPhotosMax = 5;
-
-
-
 export const UpdateReportBody = zod.object({
   "status": zod.enum(['pending', 'scheduled', 'in_progress', 'resolved']).optional(),
-  "repairPhotos": zod.array(zod.string()).max(updateReportBodyRepairPhotosMax).optional()
+  "repairPhotos": zod.array(zod.string()).optional()
 })
 
 export const UpdateReportResponse = zod.object({
@@ -256,7 +338,28 @@ export const UpdateReportResponse = zod.object({
   "updatedAt": zod.string(),
   "voted": zod.boolean(),
   "urgent": zod.boolean(),
-  "distance": zod.number().optional()
+  "distance": zod.number().optional(),
+  "redirectedFromId": zod.number().int().optional(),
+  "recordedUpvotes": zod.number().int().optional(),
+  "demoUpvotes": zod.number().int().optional(),
+  "mergedReports": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "titleAr": zod.string(),
+  "description": zod.string(),
+  "descriptionAr": zod.string(),
+  "location": zod.string(),
+  "locationAr": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "status": zod.string(),
+  "city": zod.string().optional(),
+  "category": zod.string().optional(),
+  "photos": zod.array(zod.string()),
+  "repairPhotos": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "mergedAt": zod.string()
+})).optional()
 })
 
 
@@ -274,8 +377,13 @@ export const UpvoteReportParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+export const upvoteReportBodyPhotosMax = 5;
+
+
+
 export const UpvoteReportBody = zod.object({
-  "photo": zod.string().optional()
+  "photo": zod.string().optional(),
+  "photos": zod.array(zod.string()).max(upvoteReportBodyPhotosMax).optional()
 })
 
 export const UpvoteReportResponse = zod.object({
@@ -298,7 +406,89 @@ export const UpvoteReportResponse = zod.object({
   "updatedAt": zod.string(),
   "voted": zod.boolean(),
   "urgent": zod.boolean(),
-  "distance": zod.number().optional()
+  "distance": zod.number().optional(),
+  "redirectedFromId": zod.number().int().optional(),
+  "recordedUpvotes": zod.number().int().optional(),
+  "demoUpvotes": zod.number().int().optional(),
+  "mergedReports": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "titleAr": zod.string(),
+  "description": zod.string(),
+  "descriptionAr": zod.string(),
+  "location": zod.string(),
+  "locationAr": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "status": zod.string(),
+  "city": zod.string().optional(),
+  "category": zod.string().optional(),
+  "photos": zod.array(zod.string()),
+  "repairPhotos": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "mergedAt": zod.string()
+})).optional()
+})
+
+
+/**
+ * @summary Merge a duplicate into a chosen report without deleting its provenance
+ */
+export const MergeReportParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+
+
+
+export const MergeReportBody = zod.object({
+  "targetId": zod.number().int().min(1),
+  "targetUpdatedAt": zod.string(),
+  "sourceUpdatedAt": zod.string()
+})
+
+export const MergeReportResponse = zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "titleAr": zod.string(),
+  "description": zod.string(),
+  "descriptionAr": zod.string(),
+  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport', 'potential']),
+  "city": zod.string(),
+  "location": zod.string(),
+  "locationAr": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "status": zod.enum(['pending', 'scheduled', 'in_progress', 'resolved']),
+  "upvotes": zod.number().int(),
+  "photos": zod.array(zod.string()),
+  "repairPhotos": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "voted": zod.boolean(),
+  "urgent": zod.boolean(),
+  "distance": zod.number().optional(),
+  "redirectedFromId": zod.number().int().optional(),
+  "recordedUpvotes": zod.number().int().optional(),
+  "demoUpvotes": zod.number().int().optional(),
+  "mergedReports": zod.array(zod.object({
+  "id": zod.number().int(),
+  "title": zod.string(),
+  "titleAr": zod.string(),
+  "description": zod.string(),
+  "descriptionAr": zod.string(),
+  "location": zod.string(),
+  "locationAr": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "status": zod.string(),
+  "city": zod.string().optional(),
+  "category": zod.string().optional(),
+  "photos": zod.array(zod.string()),
+  "repairPhotos": zod.array(zod.string()),
+  "createdAt": zod.string(),
+  "mergedAt": zod.string()
+})).optional()
 })
 
 

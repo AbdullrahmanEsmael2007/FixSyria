@@ -1,0 +1,63 @@
+{
+  "photos": {
+    "/api/storage/objects/uploads/e7bf3982-1ff0-446d-8191-2d146fe7d641": {
+      "place": "Old Clock Square, Homs",
+      "placeAr": "ساحة الساعة القديمة، حمص",
+      "kind": "ai"
+    },
+    "/api/storage/objects/uploads/e167ec9b-4c33-4655-8507-77a6e9b07a4e": {
+      "place": "Khalid ibn al-Walid Mosque, Homs",
+      "placeAr": "جامع خالد بن الوليد، حمص",
+      "kind": "ai"
+    },
+    "/api/storage/objects/uploads/989d2371-edb8-4d27-91c6-1e7d311b995d": {
+      "place": "Homs University campus",
+      "placeAr": "حرم جامعة حمص",
+      "kind": "ai"
+    },
+    "/api/storage/objects/uploads/55a98687-504b-48e6-bf52-f9330058f3e1": {
+      "place": "Homs University campus",
+      "placeAr": "حرم جامعة حمص",
+      "kind": "ai"
+    }
+  },
+  "reports": [
+    {
+      "city": "Homs",
+      "title": "Water leak near the Old Clock",
+      "photos": ["/api/storage/objects/uploads/e7bf3982-1ff0-446d-8191-2d146fe7d641"],
+      "remove": [
+        "/api/storage/objects/uploads/78a13623-6a6a-49c6-88a2-d36de2f00067",
+        "/api/storage/objects/uploads/2cb28e93-e31a-44f4-b597-d237b1549a18"
+      ]
+    },
+    {
+      "city": "Homs",
+      "title": "Debris beside the Khalid ibn al-Walid area",
+      "photos": ["/api/storage/objects/uploads/e167ec9b-4c33-4655-8507-77a6e9b07a4e"],
+      "remove": [
+        "/api/storage/objects/uploads/2eaee3e2-ab90-4b76-9ab7-d7bcbfa52b07",
+        "/api/storage/objects/uploads/8bb1a73e-526a-4f4c-b71e-8a3e8ea6d36c"
+      ]
+    },
+    {
+      "city": "Homs",
+      "title": "Broken pavement on the campus walkway",
+      "photos": ["/api/storage/objects/uploads/989d2371-edb8-4d27-91c6-1e7d311b995d"],
+      "remove": [
+        "/api/storage/objects/uploads/3f862fc3-b05e-469f-9e7d-9a55b95dd619",
+        "/api/storage/objects/uploads/7d1cd727-04dc-4fc0-8f35-612587db7510"
+      ]
+    },
+    {
+      "city": "Homs",
+      "title": "Campus lighting restored at Al-Baath University",
+      "photos": ["/api/storage/objects/uploads/55a98687-504b-48e6-bf52-f9330058f3e1"],
+      "repairPhotos": ["/api/storage/objects/uploads/55a98687-504b-48e6-bf52-f9330058f3e1"],
+      "remove": [
+        "/api/storage/objects/uploads/3f862fc3-b05e-469f-9e7d-9a55b95dd619",
+        "/api/storage/objects/uploads/12c7957b-c0f7-4d8f-b84f-3078968ea037"
+      ]
+    }
+  ]
+}
