@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { useAuth } from '@workspace/replit-auth-web';
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/hooks/use-demo-auth';
 import { Camera, Loader2, Plus, X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { UploadError, usePhotoUpload } from '@/hooks/use-fixsyria';
@@ -7,8 +7,8 @@ import { SignInCard } from './bits';
 import { cn } from '@/lib/utils';
 
 export function PhotoPicker({
-  value, onChange, max = 5, onBeforeLogin, label, testId = 'photos',
-}: { value: string[]; onChange: (v: string[]) => void; max?: number; onBeforeLogin?: () => void; label?: string; testId?: string }) {
+  value, onChange, max = 5, onBeforeLogin, label, testId = 'photos', onUploadingChange, disabled = false, preserveExisting = false,
+}: { value: string[]; onChange: (v: string[]) => void; max?: number; onBeforeLogin?: () => void; label?: string; testId?: string; onUploadingChange?: (busy: boolean) => void; disabled?: boolean; preserveExisting?: boolean }) {
   const { t } = useI18n();
   const { isAuthenticated, isLoading } = useAuth();
   const { upload } = usePhotoUpload();
@@ -18,6 +18,7 @@ export function PhotoPicker({
   const [needLogin, setNeedLogin] = useState(false);
   const valueRef = useRef(value);
   valueRef.current = value;
+  useEffect(() => { onUploadingChange?.(pending.length > 0); }, [pending.length, onUploadingChange]);
 
   if (!isLoading && (!isAuthenticated || needLogin)) return <SignInCard onBeforeLogin={onBeforeLogin} compact />;
 
@@ -50,12 +51,12 @@ export function PhotoPicker({
   const full = value.length + pending.length >= max;
   return (
     <div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple className="hidden" data-testid={`input-${testId}`} onChange={(e) => pick(e.target.files)} />
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={disabled} className="hidden" data-testid={`input-${testId}`} onChange={(e) => pick(e.target.files)} />
       {value.length === 0 && pending.length === 0 ? (
         <button
           type="button"
           data-testid={`button-add-${testId}`}
-          onClick={() => input.current?.click()}
+          disabled={disabled} onClick={() => input.current?.click()}
           className="flex w-full items-center gap-4 rounded-2xl border-2 border-dashed border-border p-4 text-start transition hover:border-foreground/40 hover:bg-secondary/50"
         >
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-foreground text-background"><Camera className="size-5" /></span>
@@ -69,7 +70,7 @@ export function PhotoPicker({
           {value.map((p) => (
             <div key={p} className="relative size-20 shrink-0 overflow-hidden rounded-xl">
               <img src={p} alt="" className="size-full object-cover bg-muted" />
-              <button type="button" onClick={() => onChange(value.filter((x) => x !== p))} className="absolute end-1 top-1 flex size-6 items-center justify-center rounded-full bg-foreground/80 text-background"><X className="size-3" /></button>
+              {!preserveExisting && <button type="button" disabled={disabled} aria-label={t('close')} onClick={() => onChange(value.filter((x) => x !== p))} className="absolute end-1 top-1 flex size-6 items-center justify-center rounded-full bg-foreground/80 text-background"><X className="size-3" /></button>}
             </div>
           ))}
           {pending.map((p) => (
@@ -79,7 +80,7 @@ export function PhotoPicker({
             </div>
           ))}
           {!full && (
-            <button type="button" onClick={() => input.current?.click()} className={cn('flex size-20 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-[10px] font-semibold text-muted-foreground hover:text-foreground')}>
+            <button type="button" disabled={disabled} onClick={() => input.current?.click()} className={cn('flex size-20 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-[10px] font-semibold text-muted-foreground hover:text-foreground')}>
               <Plus className="size-4" />{t('addPhoto')}
             </button>
           )}

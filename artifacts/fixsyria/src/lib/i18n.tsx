@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 export type Lang = 'en' | 'ar';
 
@@ -17,6 +18,7 @@ const en = {
   cat_water: 'Water & Sewage',
   cat_sanitation: 'Debris & Sanitation',
   cat_transport: 'Transport Stops',
+  cat_potential: 'Potential issue',
   st_pending: 'Pending Review',
   st_scheduled: 'Scheduled',
   st_in_progress: 'In Progress',
@@ -74,7 +76,7 @@ const en = {
   adminTitle: 'Repair queue',
   adminSub: 'Sorted by community priority. Move issues forward and attach proof of repair.',
   demoAccess: 'Demo access',
-  demoNote: 'This is a demo management view, not secure authorization. Anyone with this toggle can change statuses.',
+  demoNote: 'Demo management — anyone can use Manage to update or delete reports. This is not secure staff access.',
   enterDemo: 'Enter demo management view',
   exitDemo: 'Exit demo view',
   moveTo: 'Move to', setStatus: 'Update status',
@@ -117,6 +119,7 @@ const ar: Dict = {
   cat_water: 'المياه والصرف الصحي',
   cat_sanitation: 'الأنقاض والنظافة',
   cat_transport: 'مواقف وسائط النقل',
+  cat_potential: 'خطر محتمل',
   st_pending: 'قيد المراجعة',
   st_scheduled: 'مجدولة',
   st_in_progress: 'قيد التنفيذ',
@@ -174,7 +177,7 @@ const ar: Dict = {
   adminTitle: 'قائمة الإصلاح',
   adminSub: 'مرتبة حسب أولوية المجتمع. انقل المشكلات للأمام وأرفق إثبات الإصلاح.',
   demoAccess: 'وصول تجريبي',
-  demoNote: 'هذه واجهة إدارة تجريبية وليست صلاحية آمنة. يمكن لأي شخص يستخدم هذا المفتاح تغيير الحالات.',
+  demoNote: 'إدارة تجريبية — يمكن لأي شخص استخدام الإدارة لتحديث البلاغات أو حذفها. هذه ليست صلاحيات موظفين آمنة.',
   enterDemo: 'ادخل واجهة الإدارة التجريبية',
   exitDemo: 'الخروج من الواجهة التجريبية',
   moveTo: 'انقل إلى', setStatus: 'تحديث الحالة',
@@ -215,10 +218,19 @@ function stored<T extends string>(key: string, fallback: T): T {
   try { return (localStorage.getItem(key) as T) || fallback; } catch { return fallback; }
 }
 
+function setDemoCookie(admin: boolean) {
+  document.cookie = `fs_demo_role=${admin ? 'admin' : 'user'}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+}
+
 export function AppPrefsProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [lang, setLangS] = useState<Lang>(() => stored<Lang>('fs:lang', 'en'));
   const [dark, setDarkS] = useState(() => stored<string>('fs:dark', '0') === '1');
-  const [adminMode, setAdminS] = useState(() => stored<string>('fs:admin', '0') === '1');
+  const [adminMode, setAdminS] = useState(() => {
+    const admin = window.location.pathname.replace(/\/+$/, '').endsWith('/admin');
+    setDemoCookie(admin);
+    return admin;
+  });
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -231,7 +243,12 @@ export function AppPrefsProvider({ children }: { children: ReactNode }) {
 
   const setLang = useCallback((l: Lang) => { setLangS(l); localStorage.setItem('fs:lang', l); }, []);
   const setDark = useCallback((d: boolean) => { setDarkS(d); localStorage.setItem('fs:dark', d ? '1' : '0'); }, []);
-  const setAdminMode = useCallback((v: boolean) => { setAdminS(v); localStorage.setItem('fs:admin', v ? '1' : '0'); }, []);
+  const setAdminMode = useCallback((v: boolean) => {
+    setDemoCookie(v);
+    setAdminS(v);
+    localStorage.setItem('fs:admin', v ? '1' : '0');
+    queryClient.invalidateQueries();
+  }, [queryClient]);
   const t = useCallback((k: TKey) => (lang === 'ar' ? ar : en)[k] ?? k, [lang]);
 
   const value = useMemo(() => ({ lang, setLang, t, dark, setDark, adminMode, setAdminMode }), [lang, setLang, t, dark, setDark, adminMode, setAdminMode]);

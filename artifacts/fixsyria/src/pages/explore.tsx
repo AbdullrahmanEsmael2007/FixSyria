@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useAuth } from '@workspace/replit-auth-web';
+import { useAuth } from '@/hooks/use-demo-auth';
 import {
   useGetSummary, useListReports, getGetSummaryQueryKey, getListReportsQueryKey,
   type ListReportsParams, type ListReportsSort, type Report,
@@ -119,7 +119,7 @@ export default function Explore() {
   ] as const;
 
   const panel = (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <div className="space-y-3 px-4 pt-4">
         <div className="relative">
           <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -210,7 +210,7 @@ export default function Explore() {
       {/* Top bar */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[600] flex flex-wrap items-start justify-between gap-2 p-3 md:p-4">
         <div className="pointer-events-auto flex h-12 items-center rounded-full bg-card px-4 float-shadow md:hidden"><Logo /></div>
-        <NavControls className="pointer-events-auto ms-auto" />
+        <NavControls className="pointer-events-auto ms-auto md:max-w-[calc(100%-432px)]" />
       </div>
 
       {/* Desktop panel */}

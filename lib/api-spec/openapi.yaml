@@ -148,6 +148,13 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Report"}
+    delete:
+      operationId: deleteReport
+      summary: Delete a report and its votes from the demo
+      responses:
+        "204": {description: Report deleted}
+        "403": {description: Switch to demo admin first}
+        "404": {description: Report not found}
   /reports/{id}/upvote:
     parameters:
       - {name: id, in: path, required: true, schema: {type: integer}}
@@ -247,7 +254,7 @@ components:
         titleAr: {type: string}
         description: {type: string}
         descriptionAr: {type: string}
-        category: {type: string, enum: [roads, lighting, water, sanitation, transport]}
+        category: {type: string, enum: [roads, lighting, water, sanitation, transport, potential]}
         city: {type: string}
         location: {type: string}
         locationAr: {type: string}
@@ -269,7 +276,7 @@ components:
         title: {type: string, minLength: 3, maxLength: 160}
         titleAr: {type: string, maxLength: 160}
         description: {type: string, maxLength: 3000}
-        category: {type: string, enum: [roads, lighting, water, sanitation, transport]}
+        category: {type: string, enum: [roads, lighting, water, sanitation, transport, potential]}
         city: {type: string, enum: [Damascus, Aleppo, Homs, Latakia]}
         location: {type: string, minLength: 1, maxLength: 200}
         lat: {type: number, minimum: 32.3, maximum: 37.4}
@@ -278,7 +285,7 @@ components:
         allowDuplicate: {type: boolean}
     ReportUpdate:
       type: object
-      required: [status]
+      minProperties: 1
       properties:
         status: {type: string, enum: [pending, scheduled, in_progress, resolved]}
         repairPhotos: {type: array, items: {type: string}, maxItems: 5}

@@ -60,6 +60,20 @@ export async function authMiddleware(
     return this.user != null;
   } as Request['isAuthenticated'];
 
+  // Explicitly public demo personas, not real staff authorization.
+  const demoRole = req.cookies?.fs_demo_role;
+  if (demoRole === 'user' || demoRole === 'admin') {
+    req.user = {
+      id: `demo-${demoRole}`,
+      email: null,
+      firstName: 'Demo',
+      lastName: demoRole === 'admin' ? 'Admin' : 'User',
+      profileImageUrl: null,
+    };
+    next();
+    return;
+  }
+
   const sid = getSessionId(req);
   if (!sid) {
     next();

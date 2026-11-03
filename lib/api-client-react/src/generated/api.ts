@@ -1188,6 +1188,80 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateReportMutationOptions(options), queryClient);
     }
 
+export const getDeleteReportUrl = (id: number,) => {
+
+
+
+
+  return `/api/reports/${id}`
+}
+
+/**
+ * @summary Delete a report and its votes from the demo
+ */
+export const deleteReport = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteReportUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteReportMutationKey = () => ['deleteReport'] as const;
+
+export const getDeleteReportMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteReport>>, TError,DeleteReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteReport>>, TError,DeleteReportMutationVariables, TContext> => {
+
+const mutationKey = getDeleteReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteReport>>, DeleteReportMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteReport(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteReportMutationResult = NonNullable<Awaited<ReturnType<typeof deleteReport>>>
+
+    export type DeleteReportMutationError = ErrorType<void>
+    export type DeleteReportMutationVariables = {id: number}
+
+    /**
+ * @summary Delete a report and its votes from the demo
+ */
+export const useDeleteReport = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteReport>>, TError,DeleteReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteReport>>,
+        TError,
+        DeleteReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteReportMutationOptions(options), queryClient);
+    }
+
 export const getUpvoteReportUrl = (id: number,) => {
 
 

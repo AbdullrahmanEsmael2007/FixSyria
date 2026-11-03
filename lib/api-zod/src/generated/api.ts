@@ -90,7 +90,7 @@ export const ListReportsResponseItem = zod.object({
   "titleAr": zod.string(),
   "description": zod.string(),
   "descriptionAr": zod.string(),
-  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport']),
+  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport', 'potential']),
   "city": zod.string(),
   "location": zod.string(),
   "locationAr": zod.string(),
@@ -132,7 +132,7 @@ export const CreateReportBody = zod.object({
   "title": zod.string().min(createReportBodyTitleMin).max(createReportBodyTitleMax),
   "titleAr": zod.string().max(createReportBodyTitleArMax).optional(),
   "description": zod.string().max(createReportBodyDescriptionMax).optional(),
-  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport']),
+  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport', 'potential']),
   "city": zod.enum(['Damascus', 'Aleppo', 'Homs', 'Latakia']),
   "location": zod.string().min(1).max(createReportBodyLocationMax),
   "lat": zod.number().min(createReportBodyLatMin).max(createReportBodyLatMax),
@@ -147,7 +147,7 @@ export const CreateReportResponse = zod.object({
   "titleAr": zod.string(),
   "description": zod.string(),
   "descriptionAr": zod.string(),
-  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport']),
+  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport', 'potential']),
   "city": zod.string(),
   "location": zod.string(),
   "locationAr": zod.string(),
@@ -176,7 +176,7 @@ export const FindDuplicatesResponseItem = zod.object({
   "titleAr": zod.string(),
   "description": zod.string(),
   "descriptionAr": zod.string(),
-  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport']),
+  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport', 'potential']),
   "city": zod.string(),
   "location": zod.string(),
   "locationAr": zod.string(),
@@ -205,7 +205,7 @@ export const GetReportResponse = zod.object({
   "titleAr": zod.string(),
   "description": zod.string(),
   "descriptionAr": zod.string(),
-  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport']),
+  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport', 'potential']),
   "city": zod.string(),
   "location": zod.string(),
   "locationAr": zod.string(),
@@ -232,7 +232,7 @@ export const updateReportBodyRepairPhotosMax = 5;
 
 
 export const UpdateReportBody = zod.object({
-  "status": zod.enum(['pending', 'scheduled', 'in_progress', 'resolved']),
+  "status": zod.enum(['pending', 'scheduled', 'in_progress', 'resolved']).optional(),
   "repairPhotos": zod.array(zod.string()).max(updateReportBodyRepairPhotosMax).optional()
 })
 
@@ -242,7 +242,7 @@ export const UpdateReportResponse = zod.object({
   "titleAr": zod.string(),
   "description": zod.string(),
   "descriptionAr": zod.string(),
-  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport']),
+  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport', 'potential']),
   "city": zod.string(),
   "location": zod.string(),
   "locationAr": zod.string(),
@@ -260,6 +260,16 @@ export const UpdateReportResponse = zod.object({
 })
 
 
+/**
+ * @summary Delete a report and its votes from the demo
+ */
+export const DeleteReportParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteReportResponse = zod.void()
+
+
 export const UpvoteReportParams = zod.object({
   "id": zod.coerce.number().int()
 })
@@ -274,7 +284,7 @@ export const UpvoteReportResponse = zod.object({
   "titleAr": zod.string(),
   "description": zod.string(),
   "descriptionAr": zod.string(),
-  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport']),
+  "category": zod.enum(['roads', 'lighting', 'water', 'sanitation', 'transport', 'potential']),
   "city": zod.string(),
   "location": zod.string(),
   "locationAr": zod.string(),

@@ -5,6 +5,7 @@ import {
   ListReportsQueryParams, ListReportsResponse, CreateReportBody, CreateReportResponse,
   FindDuplicatesQueryParams, FindDuplicatesResponse, GetReportParams, GetReportResponse,
   UpdateReportParams, UpdateReportBody, UpdateReportResponse,
+  DeleteReportParams,
   UpvoteReportParams, UpvoteReportBody, UpvoteReportResponse, GetSummaryResponse,
 } from "@workspace/api-zod";
 import { voterId, presentReports, nearbyCondition, distanceExpression, validPhoto } from "../lib/reports";
@@ -99,14 +100,36 @@ router.post("/reports/:id/upvote",async(req,res)=>{
 
 // Deliberately public demo management, as requested. This is NOT authorization.
 router.patch("/reports/:id",async(req,res)=>{
+  if(req.cookies?.fs_demo_role !== "admin"){res.status(403).json({error:"Switch to demo admin to manage reports"});return;}
   const p=UpdateReportParams.safeParse(req.params);
   const body=UpdateReportBody.safeParse(req.body);
-  if(!p.success || !body.success){res.status(400).json({error:"Invalid report update"});return;}
-  if(body.data.repairPhotos?.some(photo=>!validPhoto(photo))){res.status(400).json({error:"Upload repair photos first"});return;}
-  if(body.data.repairPhotos?.length && !req.isAuthenticated()){res.status(401).json({error:"Sign in to attach repair photos"});return;}
-  const [report]=await db.update(reportsTable).set({...body.data,updatedAt:new Date()}).where(eq(reportsTable.id,p.data.id)).returning();
+  if(!p.success || !body.success || !Object.keys(body.data).length){res.status(400).json({error:"Invalid report update"});return;}
+  const result = await db.transaction(async(tx)=>{
+    const [existing] = await tx.select().from(reportsTable).where(eq(reportsTable.id,p.data.id)).for("update");
+    if(!existing) return {missing:true};
+    // Saved sample images and historic proof are not new uploads. Status changes
+    // never clear photos; concurrent proof additions are merged under the row lock.
+    const incoming = body.data.repairPhotos;
+    if(incoming?.some(photo=>!existing.repairPhotos.includes(photo) && !validPhoto(photo))) return {invalid:true};
+    const repairPhotos = incoming ? [...new Set([...existing.repairPhotos,...incoming])] : existing.repairPhotos;
+    const [report] = await tx.update(reportsTable).set({
+      ...body.data,repairPhotos,updatedAt:new Date(),
+    }).where(eq(reportsTable.id,p.data.id)).returning();
+    return {report};
+  });
+  if(result.missing){res.status(404).json({error:"Report not found"});return;}
+  if(result.invalid){res.status(400).json({error:"Upload new repair photos first"});return;}
+  res.json(UpdateReportResponse.parse((await presentReports([result.report!],voterId(req,res)))[0]));
+});
+
+router.delete("/reports/:id",async(req,res)=>{
+  if(req.cookies?.fs_demo_role !== "admin"){res.status(403).json({error:"Switch to demo admin to delete reports"});return;}
+  const p=DeleteReportParams.safeParse(req.params);
+  if(!p.success){res.status(400).json({error:"Invalid report ID"});return;}
+  // Associated votes are removed by the database foreign-key cascade.
+  const [report]=await db.delete(reportsTable).where(eq(reportsTable.id,p.data.id)).returning({id:reportsTable.id});
   if(!report){res.status(404).json({error:"Report not found"});return;}
-  res.json(UpdateReportResponse.parse((await presentReports([report],voterId(req,res)))[0]));
+  res.sendStatus(204);
 });
 
 router.get("/summary",async(_req,res)=>{

@@ -9,6 +9,12 @@ FixSyria (أصلح سوريا) is for crowdsourced infrastructure defects in Syr
 
 **How to apply:** Keep demo management clearly labeled as non-secure. Do not represent it as protected municipal access without implementing server-enforced roles.
 
+The user explicitly asked, “please always save everything,” after a resolved → in-progress → resolved transition incorrectly demanded another photo upload.
+
+**Why:** Reversing a workflow status must not lose prior work or require the presenter to recreate saved evidence.
+
+**How to apply:** Preserve report data and repair proof across status changes; automatically persist edits and retain recoverable drafts when saving fails.
+
 The publicly accessible CARTO basemap endpoint returned visible API-key-required watermark tiles during initial implementation despite HTTP 200 responses.
 
 **Why:** Successful tile HTTP responses did not mean usable geographic imagery.

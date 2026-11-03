@@ -1,5 +1,6 @@
 import { db, reportsTable, pool } from "@workspace/db";
 import { logger } from "./seed-logger";
+import { homsSamples } from "./homs-samples";
 
 const samples = [
   {title:"Deep pothole on Al-Mazzeh highway",titleAr:"حفرة عميقة على أوتوستراد المزة",description:"A deep pothole in the right-hand lane is damaging cars and forcing traffic to swerve. Please approach carefully.",descriptionAr:"حفرة عميقة في المسرب الأيمن تضر بالسيارات وتجبر السائقين على الانحراف.",category:"roads",city:"Damascus",location:"Al-Mazzeh highway, near the university",locationAr:"أوتوستراد المزة، بالقرب من الجامعة",lat:33.5069,lng:36.2698,status:"pending",upvotes:128,urgent:true,photos:["/images/sample-road.jpg"]},
@@ -17,9 +18,9 @@ try {
     await tx.execute((await import("drizzle-orm")).sql`select pg_advisory_xact_lock(9264138)`);
     const existing=await tx.select({id:reportsTable.id}).from(reportsTable).limit(1);
     if(existing.length) {logger("Seed skipped: reports already exist");return;}
-    await tx.insert(reportsTable).values(samples.map((s,i)=>({
+    await tx.insert(reportsTable).values([...samples,...homsSamples].map((s,i)=>({
       ...s, repairPhotos:s.repairPhotos || [], createdAt:new Date(Date.now()-(i+1)*3600000*6),
     })));
-    logger("Created 8 illustrative sample reports");
+    logger("Created illustrative sample reports, including the Homs demo collection");
   });
 } finally { await pool.end(); }

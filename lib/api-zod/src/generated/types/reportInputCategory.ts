@@ -15,4 +15,5 @@ export const ReportInputCategory = {
   water: 'water',
   sanitation: 'sanitation',
   transport: 'transport',
+  potential: 'potential',
 } as const;

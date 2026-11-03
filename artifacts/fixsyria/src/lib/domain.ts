@@ -1,5 +1,5 @@
 import type { Report, ReportCategory, ReportStatus } from '@workspace/api-client-react';
-import { Construction, Lightbulb, Droplets, Trash2, BusFront, type LucideIcon } from 'lucide-react';
+import { Construction, Lightbulb, Droplets, Trash2, BusFront, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { ar as arLocale } from 'date-fns/locale';
 import type { Lang, TKey } from './i18n';
@@ -10,6 +10,7 @@ export const CATEGORIES: { id: ReportCategory; icon: LucideIcon }[] = [
   { id: 'water', icon: Droplets },
   { id: 'sanitation', icon: Trash2 },
   { id: 'transport', icon: BusFront },
+  { id: 'potential', icon: TriangleAlert },
 ];
 export const catIcon = (c: string) => CATEGORIES.find((x) => x.id === c)?.icon ?? Construction;
 

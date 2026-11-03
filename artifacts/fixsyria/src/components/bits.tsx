@@ -1,5 +1,5 @@
 import type { Report, ReportStatus } from '@workspace/api-client-react';
-import { useAuth } from '@workspace/replit-auth-web';
+import { useAuth } from '@/hooks/use-demo-auth';
 import { ArrowBigUp, ImageOff, LockKeyhole, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';

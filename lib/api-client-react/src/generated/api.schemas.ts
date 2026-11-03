@@ -50,6 +50,7 @@ export const ReportCategory = {
   water: 'water',
   sanitation: 'sanitation',
   transport: 'transport',
+  potential: 'potential',
 } as const;
 
 export type ReportStatus = typeof ReportStatus[keyof typeof ReportStatus];
@@ -94,6 +95,7 @@ export const ReportInputCategory = {
   water: 'water',
   sanitation: 'sanitation',
   transport: 'transport',
+  potential: 'potential',
 } as const;
 
 export type ReportInputCity = typeof ReportInputCity[keyof typeof ReportInputCity];
@@ -152,7 +154,7 @@ export const ReportUpdateStatus = {
 } as const;
 
 export interface ReportUpdate {
-  status: ReportUpdateStatus;
+  status?: ReportUpdateStatus;
   /** @maxItems 5 */
   repairPhotos?: string[];
 }

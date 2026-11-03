@@ -4,7 +4,7 @@ import type { Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 
 export function voterId(req: Request, res: Response): string {
-  if (req.isAuthenticated()) return `user:${req.user.id}`;
+  if (req.isAuthenticated() && !req.user.id.startsWith("demo-")) return `user:${req.user.id}`;
   const existing = req.cookies?.fixsyria_voter;
   if (typeof existing === "string" && /^[a-f0-9-]{36}$/.test(existing)) return existing;
   const id = randomUUID();

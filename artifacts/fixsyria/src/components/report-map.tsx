@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
@@ -30,9 +30,25 @@ export type FlyTarget = { lat: number; lng: number; zoom: number; key: number } 
 
 function Controller({ fly }: { fly: FlyTarget }) {
   const map = useMap();
+  const handled = useRef<number | null>(null);
   useEffect(() => {
-    if (fly) map.flyTo([fly.lat, fly.lng], fly.zoom, { duration: 1.1 });
+    if (fly && handled.current !== fly.key) {
+      handled.current = fly.key;
+      map.stop();
+      map.flyTo([fly.lat, fly.lng], fly.zoom, { duration: 0.6 });
+    }
   }, [fly, map]);
+  useMapEvents({ dragstart: () => map.stop() });
+  return null;
+}
+
+function ResizeMap() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
   return null;
 }
 function ClickAway({ onClick }: { onClick: () => void }) {
@@ -54,14 +70,14 @@ export function ReportMap({
     <MapContainer
       center={[33.5138, 36.2765]}
       zoom={12}
-      minZoom={7}
-      maxBounds={[[SYRIA_BOUNDS[0][0] - 1, SYRIA_BOUNDS[0][1] - 1], [SYRIA_BOUNDS[1][0] + 1, SYRIA_BOUNDS[1][1] + 1]]}
+      minZoom={3}
       className="size-full"
       zoomControl={false}
       worldCopyJump={false}
     >
       <TileLayer key={dark ? 'd' : 'l'} url={tileUrl(dark)} attribution={ATTR} maxNativeZoom={18} maxZoom={20} />
       <Controller fly={fly} />
+      <ResizeMap />
       <ClickAway onClick={() => onSelect(null)} />
       {markers.map(({ r, icon }) => (
         <Marker
@@ -92,9 +108,10 @@ function PickEvents({ onPick }: { onPick: (lat: number, lng: number) => void }) 
 export function PickMap({ pos, onPick, fly }: { pos: { lat: number; lng: number }; onPick: (lat: number, lng: number) => void; fly: FlyTarget }) {
   const { dark } = useI18n();
   return (
-    <MapContainer center={[pos.lat, pos.lng]} zoom={15} className="size-full" zoomControl={false} maxBounds={SYRIA_BOUNDS} maxBoundsViscosity={1} minZoom={7}>
+    <MapContainer center={[pos.lat, pos.lng]} zoom={15} className="size-full" zoomControl={false} minZoom={3}>
       <TileLayer key={dark ? 'd' : 'l'} url={tileUrl(dark)} attribution={ATTR} maxNativeZoom={18} maxZoom={20} />
       <Controller fly={fly} />
+      <ResizeMap />
       <PickEvents onPick={onPick} />
       <Marker
         position={[pos.lat, pos.lng]}
@@ -102,6 +119,35 @@ export function PickMap({ pos, onPick, fly }: { pos: { lat: number; lng: number 
         draggable
         eventHandlers={{ dragend: (e) => { const ll = (e.target as L.Marker).getLatLng(); onPick(ll.lat, ll.lng); } }}
       />
+    </MapContainer>
+  );
+}
+
+function AdminViewport({ reports, selectedId }: { reports: Report[]; selectedId: number | null }) {
+  const map = useMap();
+  // Polling and status updates must not move a map the admin is inspecting.
+  const locations = JSON.stringify(reports.map(r => [r.id,r.lat,r.lng]).sort((a,b) => a[0] - b[0]));
+  useEffect(() => {
+    const points = JSON.parse(locations) as [number,number,number][];
+    const selected = points.find(([id]) => id === selectedId);
+    map.stop();
+    if(selected) map.setView([selected[1],selected[2]],15);
+    else if(points.length) map.fitBounds(points.map(([,lat,lng]) => [lat,lng] as [number,number]),{padding:[28,28],maxZoom:14});
+  }, [locations, selectedId, map]);
+  return null;
+}
+
+export function AdminMiniMap({ reports, selectedId, onSelect }: {
+  reports: Report[]; selectedId: number | null; onSelect: (id: number | null) => void;
+}) {
+  const { dark } = useI18n();
+  return (
+    <MapContainer center={[34.73,36.71]} zoom={12} minZoom={3} className="size-full" zoomControl={false} scrollWheelZoom={false}>
+      <TileLayer key={dark ? 'd' : 'l'} url={tileUrl(dark)} attribution={ATTR} maxNativeZoom={18} maxZoom={20} />
+      <ResizeMap />
+      <AdminViewport reports={reports} selectedId={selectedId} />
+      {reports.map(r => <Marker key={r.id} position={[r.lat,r.lng]} icon={pinIcon(r,r.id===selectedId)}
+        eventHandlers={{click:() => onSelect(r.id)}} />)}
     </MapContainer>
   );
 }
