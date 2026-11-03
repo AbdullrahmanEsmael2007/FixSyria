@@ -1,45 +1,36 @@
-# [Project name]
+# FixSyria | أصلح سوريا
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A bilingual civic application for reporting infrastructure issues in Syria, supporting community priorities, and tracking repairs.
 
-## Run & Operate
+## Run & operate
+- Frontend workflow: `artifacts/fixsyria: web`
+- Backend workflow: `artifacts/api-server: API Server`
+- Full typecheck: `pnpm run typecheck`
+- API codegen: `pnpm --filter @workspace/api-spec run codegen`
+- Development schema: `pnpm --filter @workspace/db run push`
+- Optional example data: `pnpm --filter @workspace/scripts run seed:fixsyria` (only seeds an empty reports table).
+- PostgreSQL and App Storage are configured by the environment. Never commit secrets.
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+## Structure
+- `artifacts/fixsyria/src/` — React frontend, map, translations, report and management interfaces.
+- `artifacts/api-server/src/routes/` — Express report, authentication, and storage routes.
+- `lib/db/src/schema/` — Drizzle reports, votes, users and sessions.
+- `lib/api-spec/openapi.yaml` — API source of truth; rerun codegen after changes.
+- `lib/replit-auth-web/` — browser sign-in integration.
+- `scripts/src/seed-fixsyria.ts` — eight bilingual, illustrative sample reports.
 
-## Stack
-
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
-
-## Where things live
-
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+## Product and boundaries
+- Geographic focus: Damascus, Aleppo, Homs, Latakia, Damascus University and Al-Baath University.
+- English/LTR and Arabic/RTL; light/dark map modes.
+- Photo upload and report creation require sign-in. Browsing and voting are public.
+- **Management is intentionally a public demonstration toggle**, permitted by the original brief. It is not role-based security. Protect management API routes with server-enforced staff roles before real municipal use.
+- Each browser has one upvote per report; authenticated voters use their account identity. Anonymous browser voting is not Sybil-resistant.
+- Open reports within 20 meters trigger duplicate confirmation; choosing the same issue adds a vote and photo, not another ticket.
+- Sample photos are generated illustrations, not real incident evidence.
 
 ## Architecture decisions
-
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
-
-## User preferences
-
-_Populate as you build — explicit user instructions worth remembering across sessions._
-
-## Gotchas
-
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- PostgreSQL Haversine proximity queries avoid requiring PostGIS for the 20-meter rule.
+- Report creation serializes duplicate check and insert with a transaction-level advisory lock.
+- Upload bytes go directly to App Storage; the database stores paths only.
+- OIDC sign-in protects upload URL issuance; user-uploaded infrastructure photos are publicly viewable.
+- OpenStreetMap tiles are used with a dark color filter because CARTO's public endpoint returned API-key-required tiles during initial verification.

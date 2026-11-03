@@ -11,6 +11,163 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /auth/user:
+    get:
+      operationId: getCurrentAuthUser
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AuthUserEnvelope"}
+  /login:
+    get:
+      operationId: beginBrowserLogin
+      responses:
+        "302": {description: Login redirect}
+  /callback:
+    get:
+      operationId: handleBrowserLoginCallback
+      responses:
+        "302": {description: Callback redirect}
+  /logout:
+    get:
+      operationId: logoutBrowserSession
+      responses:
+        "302": {description: Logout redirect}
+  /mobile-auth/token-exchange:
+    post:
+      operationId: exchangeMobileAuthorizationCode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MobileTokenExchangeRequest"}
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MobileTokenExchangeSuccess"}
+  /mobile-auth/logout:
+    post:
+      operationId: logoutMobileSession
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/LogoutSuccess"}
+  /reports:
+    get:
+      operationId: listReports
+      parameters:
+        - {name: city, in: query, schema: {type: string}}
+        - {name: category, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: search, in: query, schema: {type: string}}
+        - {name: sort, in: query, schema: {type: string, enum: [priority, recent, near]}}
+        - {name: lat, in: query, schema: {type: number}}
+        - {name: lng, in: query, schema: {type: number}}
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Report"}}
+    post:
+      operationId: createReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ReportInput"}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Report"}
+        "409":
+          description: Duplicate exists within 20 meters
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DuplicateResult"}
+  /reports/duplicates:
+    get:
+      operationId: findDuplicates
+      parameters:
+        - {name: lat, in: query, required: true, schema: {type: number}}
+        - {name: lng, in: query, required: true, schema: {type: number}}
+      responses:
+        "200":
+          description: Open reports within 20 meters
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Report"}}
+  /reports/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      operationId: getReport
+      responses:
+        "200":
+          description: Report details
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Report"}
+    patch:
+      operationId: updateReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ReportUpdate"}
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Report"}
+  /reports/{id}/upvote:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      operationId: upvoteReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/VoteInput"}
+      responses:
+        "200":
+          description: Upvoted, with optional additional photo
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Report"}
+  /summary:
+    get:
+      operationId: getSummary
+      responses:
+        "200":
+          description: Community summary
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Summary"}
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/UploadUrlRequest"}
+      responses:
+        "200":
+          description: Upload URL
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/UploadUrlResponse"}
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +183,118 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id: {type: string}
+        email: {type: [string, "null"]}
+        firstName: {type: [string, "null"]}
+        lastName: {type: [string, "null"]}
+        profileImageUrl: {type: [string, "null"]}
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - {$ref: "#/components/schemas/AuthUser"}
+            - {type: "null"}
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri, state]
+      properties:
+        code: {type: string, minLength: 1}
+        code_verifier: {type: string, minLength: 1}
+        redirect_uri: {type: string, minLength: 1}
+        state: {type: string, minLength: 1}
+        nonce: {type: string}
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token: {type: string}
+    LogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success: {type: boolean}
+    Report:
+      type: object
+      required: [id, title, titleAr, description, descriptionAr, category, city, location, locationAr, lat, lng, status, upvotes, photos, repairPhotos, createdAt, updatedAt, voted, urgent]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        titleAr: {type: string}
+        description: {type: string}
+        descriptionAr: {type: string}
+        category: {type: string, enum: [roads, lighting, water, sanitation, transport]}
+        city: {type: string}
+        location: {type: string}
+        locationAr: {type: string}
+        lat: {type: number}
+        lng: {type: number}
+        status: {type: string, enum: [pending, scheduled, in_progress, resolved]}
+        upvotes: {type: integer}
+        photos: {type: array, items: {type: string}}
+        repairPhotos: {type: array, items: {type: string}}
+        createdAt: {type: string}
+        updatedAt: {type: string}
+        voted: {type: boolean}
+        urgent: {type: boolean}
+        distance: {type: number}
+    ReportInput:
+      type: object
+      required: [title, category, city, location, lat, lng, photos]
+      properties:
+        title: {type: string, minLength: 3, maxLength: 160}
+        titleAr: {type: string, maxLength: 160}
+        description: {type: string, maxLength: 3000}
+        category: {type: string, enum: [roads, lighting, water, sanitation, transport]}
+        city: {type: string, enum: [Damascus, Aleppo, Homs, Latakia]}
+        location: {type: string, minLength: 1, maxLength: 200}
+        lat: {type: number, minimum: 32.3, maximum: 37.4}
+        lng: {type: number, minimum: 35.6, maximum: 42.5}
+        photos: {type: array, items: {type: string}, minItems: 1, maxItems: 5}
+        allowDuplicate: {type: boolean}
+    ReportUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [pending, scheduled, in_progress, resolved]}
+        repairPhotos: {type: array, items: {type: string}, maxItems: 5}
+    VoteInput:
+      type: object
+      properties:
+        photo: {type: string}
+    DuplicateResult:
+      type: object
+      required: [error, duplicates]
+      properties:
+        error: {type: string}
+        duplicates: {type: array, items: {$ref: "#/components/schemas/Report"}}
+    Summary:
+      type: object
+      required: [total, open, inProgress, resolved, upvotes]
+      properties:
+        total: {type: integer}
+        open: {type: integer}
+        inProgress: {type: integer}
+        resolved: {type: integer}
+        upvotes: {type: integer}
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: {type: string, minLength: 1}
+        size: {type: integer, minimum: 1, maximum: 10485760}
+        contentType: {type: string, enum: [image/jpeg, image/png, image/webp]}
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL: {type: string}
+        objectPath: {type: string}
     HealthStatus:
       type: object
       properties:

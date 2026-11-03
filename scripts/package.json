@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "seed:fixsyria": "tsx ./src/seed-fixsyria.ts",
     "hello": "tsx ./src/hello.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@workspace/db": "workspace:*",
+    "drizzle-orm": "catalog:",
     "@types/node": "catalog:",
     "tsx": "catalog:"
   }

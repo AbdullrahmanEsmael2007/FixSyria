@@ -1,0 +1,1 @@
+- [Product scope](product-scope.md) — Syrian civic reporting; bilingual experience and intentionally public demo management.

@@ -1,0 +1,109 @@
+import { useEffect, useMemo } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import type { Report } from '@workspace/api-client-react';
+import { useI18n } from '@/lib/i18n';
+import { STATUS_COLOR, SYRIA_BOUNDS, SYRIA_CENTER } from '@/lib/domain';
+
+export const tileUrl = (_dark: boolean) =>
+  'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+function pinIcon(r: Report, selected: boolean) {
+  const c = STATUS_COLOR[r.status];
+  const size = Math.min(40, 26 + Math.round(Math.log2(1 + r.upvotes) * 2));
+  const pulse = r.urgent && r.status !== 'resolved' ? `<span class="pulse" style="background:${c}"></span>` : '';
+  return L.divIcon({
+    className: '',
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    html: `<div class="fs-pin ${selected ? 'sel' : ''}" style="width:${size}px;height:${size}px">${pulse}
+      <div style="position:relative;width:100%;height:100%;border-radius:999px;background:#0e1013;border:3px solid ${c};display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px -4px rgba(0,0,0,.45)">
+        <span style="font:600 ${size > 32 ? 12 : 10}px 'Geist Mono',monospace;color:#fff">${r.upvotes > 999 ? '1k+' : r.upvotes}</span>
+      </div></div>`,
+  });
+}
+const meIcon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9], html: '<div class="fs-me"></div>' });
+
+export type FlyTarget = { lat: number; lng: number; zoom: number; key: number } | null;
+
+function Controller({ fly }: { fly: FlyTarget }) {
+  const map = useMap();
+  useEffect(() => {
+    if (fly) map.flyTo([fly.lat, fly.lng], fly.zoom, { duration: 1.1 });
+  }, [fly, map]);
+  return null;
+}
+function ClickAway({ onClick }: { onClick: () => void }) {
+  useMapEvents({ click: onClick });
+  return null;
+}
+
+export function ReportMap({
+  reports, selectedId, onSelect, fly, me,
+}: {
+  reports: Report[]; selectedId: number | null; onSelect: (id: number | null) => void; fly: FlyTarget; me: { lat: number; lng: number } | null;
+}) {
+  const { dark } = useI18n();
+  const markers = useMemo(
+    () => reports.map((r) => ({ r, icon: pinIcon(r, r.id === selectedId) })),
+    [reports, selectedId],
+  );
+  return (
+    <MapContainer
+      center={[33.5138, 36.2765]}
+      zoom={12}
+      minZoom={7}
+      maxBounds={[[SYRIA_BOUNDS[0][0] - 1, SYRIA_BOUNDS[0][1] - 1], [SYRIA_BOUNDS[1][0] + 1, SYRIA_BOUNDS[1][1] + 1]]}
+      className="size-full"
+      zoomControl={false}
+      worldCopyJump={false}
+    >
+      <TileLayer key={dark ? 'd' : 'l'} className={dark ? 'fs-dark-tiles' : ''} url={tileUrl(dark)} attribution={ATTR} />
+      <Controller fly={fly} />
+      <ClickAway onClick={() => onSelect(null)} />
+      {markers.map(({ r, icon }) => (
+        <Marker
+          key={r.id}
+          position={[r.lat, r.lng]}
+          icon={icon}
+          zIndexOffset={r.id === selectedId ? 1000 : r.upvotes}
+          eventHandlers={{ click: (e) => { L.DomEvent.stopPropagation(e); onSelect(r.id); } }}
+        />
+      ))}
+      {me && <Marker position={[me.lat, me.lng]} icon={meIcon} interactive={false} />}
+    </MapContainer>
+  );
+}
+
+const pickIcon = L.divIcon({
+  className: '',
+  iconSize: [34, 46],
+  iconAnchor: [17, 44],
+  html: `<svg width="34" height="46" viewBox="0 0 34 46"><path d="M17 45C17 45 33 27 33 16A16 16 0 0 0 1 16C1 27 17 45 17 45Z" fill="#0e1013" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16" r="6" fill="hsl(356 82% 52%)"/></svg>`,
+});
+
+function PickEvents({ onPick }: { onPick: (lat: number, lng: number) => void }) {
+  useMapEvents({ click: (e) => onPick(e.latlng.lat, e.latlng.lng) });
+  return null;
+}
+
+export function PickMap({ pos, onPick, fly }: { pos: { lat: number; lng: number }; onPick: (lat: number, lng: number) => void; fly: FlyTarget }) {
+  const { dark } = useI18n();
+  return (
+    <MapContainer center={[pos.lat, pos.lng]} zoom={15} className="size-full" zoomControl={false} maxBounds={SYRIA_BOUNDS} maxBoundsViscosity={1} minZoom={7}>
+      <TileLayer key={dark ? 'd' : 'l'} className={dark ? 'fs-dark-tiles' : ''} url={tileUrl(dark)} attribution={ATTR} />
+      <Controller fly={fly} />
+      <PickEvents onPick={onPick} />
+      <Marker
+        position={[pos.lat, pos.lng]}
+        icon={pickIcon}
+        draggable
+        eventHandlers={{ dragend: (e) => { const ll = (e.target as L.Marker).getLatLng(); onPick(ll.lat, ll.lng); } }}
+      />
+    </MapContainer>
+  );
+}
+
+export { SYRIA_CENTER };
