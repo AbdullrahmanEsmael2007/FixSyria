@@ -382,7 +382,6 @@
 html[dir='rtl'] body { font-family: 'IBM Plex Sans Arabic', 'Geist', sans-serif; }
 .font-mono { font-feature-settings: 'tnum'; }
 .leaflet-container { background: hsl(220 10% 88%); font-family: inherit; }
-.fs-dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(.72) saturate(.45); }
 .map-dark .leaflet-container { background: #15171b; }
 .leaflet-control-attribution { font-size: 9px !important; background: hsl(var(--card) / .7) !important; border-radius: 6px 0 0 0; }
 .leaflet-control-zoom { display: none; }

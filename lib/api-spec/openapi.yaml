@@ -11,6 +11,25 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /maps/tiles/{style}/{z}/{x}/{y}:
+    get:
+      operationId: getMapTile
+      summary: Serve authenticated CARTO basemap tiles without exposing credentials
+      parameters:
+        - {name: style, in: path, required: true, schema: {type: string, enum: [light_all, dark_all]}}
+        - {name: z, in: path, required: true, schema: {type: integer, minimum: 0, maximum: 18}}
+        - {name: x, in: path, required: true, schema: {type: integer, minimum: 0}}
+        - {name: y, in: path, required: true, schema: {type: integer, minimum: 0}}
+      responses:
+        "200":
+          description: CARTO tile image
+          content:
+            image/png:
+              schema: {type: string, format: binary}
+        "400": {description: Invalid tile coordinates}
+        "429": {description: Too many tile requests}
+        "502": {description: Tile provider unavailable or key rejected}
+        "503": {description: CARTO key not configured}
   /auth/user:
     get:
       operationId: getCurrentAuthUser

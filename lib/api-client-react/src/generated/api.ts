@@ -69,6 +69,131 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getGetMapTileUrl = (style: 'light_all' | 'dark_all',
+    z: number,
+    x: number,
+    y: number,) => {
+
+
+
+
+  return `/api/maps/tiles/${style}/${z}/${x}/${y}`
+}
+
+/**
+ * @summary Serve authenticated CARTO basemap tiles without exposing credentials
+ */
+export const getMapTile = async (style: 'light_all' | 'dark_all',
+    z: number,
+    x: number,
+    y: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetMapTileUrl(style,z,x,y),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMapTileQueryKey = (style: 'light_all' | 'dark_all',
+    z: number,
+    x: number,
+    y: number,) => {
+    return [
+    `/api/maps/tiles/${style}/${z}/${x}/${y}`
+    ] as const;
+    }
+
+
+export const getGetMapTileQueryOptions = <TData = Awaited<ReturnType<typeof getMapTile>>, TError = ErrorType<void>>(style: 'light_all' | 'dark_all',
+    z: number,
+    x: number,
+    y: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMapTile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMapTileQueryKey(style,z,x,y);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMapTile>>> = ({ signal }) => getMapTile(style,z,x,y, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: style !== null && style !== undefined && z !== null && z !== undefined && x !== null && x !== undefined && y !== null && y !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMapTile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMapTileQueryResult = NonNullable<Awaited<ReturnType<typeof getMapTile>>>
+export type GetMapTileQueryError = ErrorType<void>
+
+
+export function useGetMapTile<TData = Awaited<ReturnType<typeof getMapTile>>, TError = ErrorType<void>>(
+ style: 'light_all' | 'dark_all',
+    z: number,
+    x: number,
+    y: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMapTile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMapTile>>,
+          TError,
+          Awaited<ReturnType<typeof getMapTile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMapTile<TData = Awaited<ReturnType<typeof getMapTile>>, TError = ErrorType<void>>(
+ style: 'light_all' | 'dark_all',
+    z: number,
+    x: number,
+    y: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMapTile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMapTile>>,
+          TError,
+          Awaited<ReturnType<typeof getMapTile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMapTile<TData = Awaited<ReturnType<typeof getMapTile>>, TError = ErrorType<void>>(
+ style: 'light_all' | 'dark_all',
+    z: number,
+    x: number,
+    y: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMapTile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Serve authenticated CARTO basemap tiles without exposing credentials
+ */
+
+export function useGetMapTile<TData = Awaited<ReturnType<typeof getMapTile>>, TError = ErrorType<void>>(
+ style: 'light_all' | 'dark_all',
+    z: number,
+    x: number,
+    y: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMapTile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMapTileQueryOptions(style,z,x,y,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetCurrentAuthUserUrl = () => {
 
 

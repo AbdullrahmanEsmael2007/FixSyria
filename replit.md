@@ -33,4 +33,4 @@ A bilingual civic application for reporting infrastructure issues in Syria, supp
 - Report creation serializes duplicate check and insert with a transaction-level advisory lock.
 - Upload bytes go directly to App Storage; the database stores paths only.
 - OIDC sign-in protects upload URL issuance; user-uploaded infrastructure photos are publicly viewable.
-- OpenStreetMap tiles are used with a dark color filter because CARTO's public endpoint returned API-key-required tiles during initial verification.
+- CARTO light/dark tiles are proxied through `/api/maps/tiles/` using the server-only `CARTO_API_KEY` secret. Never expose it through Vite variables or logs. The proxy validates coordinates and bounds its tile cache.

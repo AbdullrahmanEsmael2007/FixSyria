@@ -8,6 +8,28 @@
 import * as zod from 'zod';
 
 
+/**
+ * @summary Serve authenticated CARTO basemap tiles without exposing credentials
+ */
+export const getMapTilePathZMin = 0;
+export const getMapTilePathZMax = 18;
+
+export const getMapTilePathXMin = 0;
+
+export const getMapTilePathYMin = 0;
+
+
+
+export const GetMapTileParams = zod.object({
+  "style": zod.enum(['light_all', 'dark_all']),
+  "z": zod.coerce.number().int().min(getMapTilePathZMin).max(getMapTilePathZMax),
+  "x": zod.coerce.number().int().min(getMapTilePathXMin),
+  "y": zod.coerce.number().int().min(getMapTilePathYMin)
+})
+
+export const GetMapTileResponse = zod.unknown()
+
+
 export const GetCurrentAuthUserResponse = zod.object({
   "user": zod.union([zod.object({
   "id": zod.string(),

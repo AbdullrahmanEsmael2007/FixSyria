@@ -6,9 +6,9 @@ import type { Report } from '@workspace/api-client-react';
 import { useI18n } from '@/lib/i18n';
 import { STATUS_COLOR, SYRIA_BOUNDS, SYRIA_CENTER } from '@/lib/domain';
 
-export const tileUrl = (_dark: boolean) =>
-  'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-export const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+export const tileUrl = (dark: boolean) =>
+  `/api/maps/tiles/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}`;
+export const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attribution/">CARTO</a>';
 
 function pinIcon(r: Report, selected: boolean) {
   const c = STATUS_COLOR[r.status];
@@ -60,7 +60,7 @@ export function ReportMap({
       zoomControl={false}
       worldCopyJump={false}
     >
-      <TileLayer key={dark ? 'd' : 'l'} className={dark ? 'fs-dark-tiles' : ''} url={tileUrl(dark)} attribution={ATTR} />
+      <TileLayer key={dark ? 'd' : 'l'} url={tileUrl(dark)} attribution={ATTR} maxNativeZoom={18} maxZoom={20} />
       <Controller fly={fly} />
       <ClickAway onClick={() => onSelect(null)} />
       {markers.map(({ r, icon }) => (
@@ -93,7 +93,7 @@ export function PickMap({ pos, onPick, fly }: { pos: { lat: number; lng: number 
   const { dark } = useI18n();
   return (
     <MapContainer center={[pos.lat, pos.lng]} zoom={15} className="size-full" zoomControl={false} maxBounds={SYRIA_BOUNDS} maxBoundsViscosity={1} minZoom={7}>
-      <TileLayer key={dark ? 'd' : 'l'} className={dark ? 'fs-dark-tiles' : ''} url={tileUrl(dark)} attribution={ATTR} />
+      <TileLayer key={dark ? 'd' : 'l'} url={tileUrl(dark)} attribution={ATTR} maxNativeZoom={18} maxZoom={20} />
       <Controller fly={fly} />
       <PickEvents onPick={onPick} />
       <Marker
