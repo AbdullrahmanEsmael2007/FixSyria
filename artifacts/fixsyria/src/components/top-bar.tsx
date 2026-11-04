@@ -8,10 +8,7 @@ export function Logo() {
   const { t, setAdminMode } = useI18n();
   return (
     <Link href="/" onClick={() => setAdminMode(false)} data-testid="link-home" className="flex items-center gap-2">
-      <span className="relative flex size-8 items-center justify-center rounded-[10px] bg-foreground">
-        <span className="size-3 rounded-full border-[3px] border-background" />
-        <span className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full border-2 border-foreground bg-[hsl(var(--st-done))]" />
-      </span>
+      <img src={`${import.meta.env.BASE_URL}favicon.svg?v=syria-check`} alt="" aria-hidden="true" width={36} height={36} className="size-9 shrink-0" />
       <span className="text-[17px] font-extrabold tracking-tight">{t('brand')}</span>
     </Link>
   );

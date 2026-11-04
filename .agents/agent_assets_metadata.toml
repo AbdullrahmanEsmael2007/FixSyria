@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "oTaGSIc3dDBP4TlLyyuKZ"
+uri = "file://artifacts/fixsyria/public/favicon.svg"
+type = "image"
+title = "FixSyria — Syria & Check Logo"
+description = "Minimal SVG logo using a geographically sourced Syria silhouette with an emerald checkmark inside. Applied to the page header and favicon."
+logical_id = "5772080f-3149-476b-80dc-f40aa10290f7"
+content_hash = "sha256:5f201800c3422999febd05ddbc67cd95aab0d571a2e5b2017f78f21f67c4a2b5"
+size = 972
+mtime_ms = 1793833231617
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:3c09aff2-f611-45a7-99d7-3961e8a40da1/5772080f-3149-476b-80dc-f40aa10290f7/78a46892-5a77-402f-a532-2bdd69fef35b"
+storage_version_token = "1793833275856913"
+content_type = "image/svg+xml"

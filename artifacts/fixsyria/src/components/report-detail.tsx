@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useGetReport, getGetReportQueryKey } from '@workspace/api-client-react';
-import { Clock, GitMerge, Link2, MapPin, Navigation, X } from 'lucide-react';
+import { Clock, GitMerge, Link2, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/lib/i18n';
 import { ago, catIcon, fmtDistance, rDesc, rLoc, rTitle, STATUSES, STATUS_COLOR } from '@/lib/domain';
@@ -10,6 +9,7 @@ import { Photo, StatusPill, UpvoteButton } from './bits';
 import { cn } from '@/lib/utils';
 import { MergedHistory, SupportBreakdown } from './report-merging';
 import { LandmarkPhotoNote } from './landmark-photo-credit';
+import { ReportPhotoGallery } from './report-photo-gallery';
 
 export function StatusTrack({ status }: { status: (typeof STATUSES)[number] }) {
   const { t } = useI18n();
@@ -56,7 +56,6 @@ export function ReportDetail({ id, onClose }: { id: number; onClose: () => void 
   const { t, lang } = useI18n();
   const { toast } = useToast();
   const { vote, pending } = useVote();
-  const [photoIdx, setPhotoIdx] = useState(0);
   const { data: r, isLoading, isError, refetch } = useGetReport(id, { query: { queryKey: getGetReportQueryKey(id), refetchInterval: POLL } });
 
   if (isLoading)
@@ -80,7 +79,6 @@ export function ReportDetail({ id, onClose }: { id: number; onClose: () => void 
     );
 
   const Icon = catIcon(r.category);
-  const photos = r.photos;
   const doVote = async () => {
     const res = await vote(r.id);
     toast({ title: res.msg, variant: res.ok ? 'default' : 'destructive' });
@@ -91,23 +89,8 @@ export function ReportDetail({ id, onClose }: { id: number; onClose: () => void 
 
   return (
     <div data-testid={`detail-report-${r.id}`}>
-      <div className="relative">
-        <Photo src={photos[photoIdx]} alt={rTitle(r, lang)} className="aspect-[16/10] w-full" />
-        <button data-testid="button-close-detail" onClick={onClose} aria-label={t('close')} className="absolute end-3 top-3 flex size-9 items-center justify-center rounded-full bg-background/90 backdrop-blur transition active:scale-90">
-          <X className="size-4" />
-        </button>
-        {photos.length > 1 && (
-          <div className="absolute bottom-3 start-3 flex gap-1.5">
-            {photos.map((p, i) => (
-              <button key={p + i} onClick={() => setPhotoIdx(i)} className={cn('size-11 overflow-hidden rounded-lg border-2 transition', i === photoIdx ? 'border-white' : 'border-transparent opacity-70')}>
-                <img src={p} alt="" className="size-full object-cover" />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <ReportPhotoGallery key={r.id} photos={r.photos} title={rTitle(r, lang)} onClose={onClose} />
       <div className="space-y-5 p-5">
-        <LandmarkPhotoNote src={photos[photoIdx]} />
         {r.redirectedFromId != null && (
           <p data-testid="banner-merged-redirect" className="flex items-start gap-2 rounded-xl bg-[hsl(var(--st-prog)/0.2)] p-3 text-sm font-semibold">
             <GitMerge className="mt-0.5 size-4 shrink-0" />{lang === 'ar' ? `تم دمج البلاغ #${r.redirectedFromId} في هذا البلاغ. أدلته محفوظة أدناه.` : `Report #${r.redirectedFromId} was merged into this one. Its evidence is kept below.`}

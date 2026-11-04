@@ -1,3 +1,7 @@
-<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#FF3C00"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- QuiverAI logo concept refined with a north-up geographic Syria outline.
+       Outline source: johan/world.geo.json, countries/SYR.geo.json. -->
+  <rect width="64" height="64" rx="13" fill="#101315"/>
+  <path d="M30.46 43.25 L17.50 51.86 L10.13 48.66 L10.00 48.61 L10.90 47.38 L10.80 44.07 L12.42 39.65 L16.03 36.60 L14.95 33.43 L11.97 33.02 L11.35 26.84 L12.97 23.52 L14.74 21.75 L16.52 19.98 L16.87 15.47 L19.04 17.04 L26.33 14.79 L29.85 16.31 L35.29 16.29 L42.91 13.26 L46.47 13.40 L54.00 12.14 L50.61 17.18 L46.99 19.18 L47.61 25.08 L45.11 34.84 L30.46 43.25 Z" fill="#fff"/>
+  <path transform="scale(.8)" d="m48.98 34.1-2.5-2.54c-0.19-0.19-0.52-0.19-0.71 0l-9.01 9.09c-0.05 0.05-0.13 0.05-0.18 0l-3.98-3.87c-0.19-0.19-0.52-0.19-0.71 0l-2.52 2.48c-0.19 0.19-0.19 0.5 0 0.69l6.93 6.89c0.2 0.21 0.51 0.21 0.68 0l11.98-12.06c0.21-0.18 0.21-0.5 0.02-0.68z" fill="#27B47E"/>
 </svg>

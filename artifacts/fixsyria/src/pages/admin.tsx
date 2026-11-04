@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion, type Point } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-demo-auth';
 import {
-  useListReports, useUpdateReport, useDeleteReport, getListReportsQueryKey, getGetReportQueryKey,
+  useListReports, useUpdateReport, useDeleteReport, getReport, getListReportsQueryKey, getGetReportQueryKey,
   type ListReportsParams, type Report, type ReportStatus,
 } from '@workspace/api-client-react';
 import { AlertTriangle, ArrowBigUp, ArrowLeft, ArrowRight, CheckCircle2, Loader2, MapPin, RotateCw, ShieldAlert, Trash2, X } from 'lucide-react';
@@ -18,6 +18,7 @@ import { PhotoPicker } from '@/components/photo-picker';
 import { AdminMiniMap } from '@/components/report-map';
 import { cn } from '@/lib/utils';
 import { MergeControl, MergedHistory, SupportBreakdown } from '@/components/report-merging';
+import { DraggableIssueCard, statusAtPoint, type IssueDrag } from '@/components/draggable-issue-card';
 
 function useL() {
   const { lang } = useI18n();
@@ -45,11 +46,19 @@ function useReportUpdate() {
   const m = useUpdateReport();
   const fn = useRef(m.mutateAsync);
   fn.current = m.mutateAsync;
+  const sync = (updated: Report) => {
+    qc.setQueryData(getGetReportQueryKey(updated.id), updated);
+    qc.setQueriesData<Report[]>({ queryKey: getListReportsQueryKey() }, old => old?.map(item => item.id === updated.id ? updated : item));
+  };
+  const refresh = async (id: number) => {
+    const latest = await getReport(id);
+    sync(latest);
+    return latest;
+  };
   const run = async (r: Report, data: Patch, quiet = false) => {
     try {
       const updated = await fn.current({ id: r.id, data });
-      qc.setQueryData(getGetReportQueryKey(r.id), updated);
-      qc.setQueriesData<Report[]>({ queryKey: getListReportsQueryKey() }, old => old?.map(item => item.id === updated.id ? updated : item));
+      sync(updated);
       if (!quiet && data.status) toast({ title: t('statusUpdated'), description: `${rTitle(r, 'en')} → ${t(`st_${data.status}` as const)}` });
       invalidate(r.id);
       return true;
@@ -58,16 +67,16 @@ function useReportUpdate() {
       return false;
     }
   };
-  return { run, pending: m.isPending, vars: m.variables };
+  return { run, refresh, pending: m.isPending, vars: m.variables };
 }
 
-function Card({ r, onOpen, onMove, busy }: { r: Report; onOpen: () => void; onMove: (s: ReportStatus) => void; busy: boolean }) {
+function Card({ r, onOpen, onMove, busy, dragDisabled, drag }: { r: Report; onOpen: () => void; onMove: (s: ReportStatus) => void; busy: boolean; dragDisabled: boolean; drag: IssueDrag }) {
   const { t, lang } = useI18n();
   const idx = STATUSES.indexOf(r.status);
   const Icon = catIcon(r.category);
   const next = STATUSES[idx + 1];
   return (
-    <motion.div layout data-testid={`kanban-card-${r.id}`} onClick={onOpen} className={cn('group min-w-0 cursor-pointer overflow-hidden rounded-2xl bg-card float-shadow transition hover:-translate-y-0.5', busy && 'pointer-events-none opacity-50')}>
+    <DraggableIssueCard id={r.id} title={rTitle(r, lang)} ar={lang === 'ar'} busy={busy} dragDisabled={dragDisabled} drag={drag} onOpen={onOpen} onKeyMove={(direction) => { const target = STATUSES[idx + direction]; if (target) onMove(target); }}>
       <div className="relative">
         <Photo src={r.photos[0]} alt="" className="aspect-[16/8] w-full" />
         <span className="absolute start-2 top-2 flex items-center gap-1 rounded-full bg-foreground/85 px-2 py-1 font-mono text-[11px] font-semibold text-background backdrop-blur"><ArrowBigUp className="size-3.5 fill-current" />{num(r.upvotes, lang)}</span>
@@ -86,7 +95,7 @@ function Card({ r, onOpen, onMove, busy }: { r: Report; onOpen: () => void; onMo
           )}
         </div>
       </div>
-    </motion.div>
+    </DraggableIssueCard>
   );
 }
 
@@ -279,15 +288,57 @@ function ManagePanel({ r, onClose }: { r: Report; onClose: () => void }) {
 export default function Admin() {
   const { t, lang, adminMode } = useI18n();
   const L = useL();
+  const { toast } = useToast();
   const { isAuthenticated } = useAuth();
   const [city, setCity] = useState<CityId | ''>('');
   const [openId, setOpenId] = useState<number | null>(null);
   const [tab, setTab] = useState<ReportStatus>(STATUSES[0]);
-  const { run, pending, vars } = useReportUpdate();
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [over, setOver] = useState<ReportStatus | null>(null);
+  const [checkingId, setCheckingId] = useState<number | null>(null);
+  const moveLock = useRef(false);
+  const { run, refresh, pending, vars } = useReportUpdate();
   const params: ListReportsParams = useMemo(() => (city ? { sort: 'priority', city } : { sort: 'priority' }), [city]);
   const list = useListReports(params, { query: { queryKey: getListReportsQueryKey(params), refetchInterval: POLL, enabled: adminMode } });
   const reports = useMemo(() => [...(list.data ?? [])].sort((a, b) => b.upvotes - a.upvotes), [list.data]);
   const open = reports.find((r) => r.id === openId) ?? null;
+  const dragged = reports.find((r) => r.id === dragId);
+  const moveReport = async (r: Report, status: ReportStatus) => {
+    if (moveLock.current || status === r.status) return;
+    moveLock.current = true;
+    setCheckingId(r.id);
+    try {
+      // Other sessions may have saved proof since the last polling cycle.
+      const latest = await refresh(r.id);
+      if (status === latest.status) return;
+      if (status === 'resolved' && !latest.repairPhotos.length) {
+        setOpenId(latest.id);
+        toast({ title: L('Add repair proof before marking this fixed', 'أضف إثبات الإصلاح قبل إغلاق البلاغ') });
+        return;
+      }
+      if (await run(latest, { status })) setTab(status);
+    } catch (error) {
+      toast({ title: t('updateFailed'), description: (error as Error).message, variant: 'destructive' });
+    } finally { moveLock.current = false; setCheckingId(null); }
+  };
+  const targetAt = (point: Point) => {
+    const value = statusAtPoint(point);
+    return STATUSES.find(s => s === value) ?? null;
+  };
+  const dragFor = (r: Report): IssueDrag => ({
+    start: () => { setDragId(r.id); setOver(r.status); },
+    move: point => {
+      setOver(targetAt(point));
+      const y = point.y - window.scrollY;
+      if (y < 72) window.scrollBy({ top: -14, behavior: 'instant' });
+      else if (y > window.innerHeight - 72) window.scrollBy({ top: 14, behavior: 'instant' });
+    },
+    end: point => {
+      const target = point ? targetAt(point) : null;
+      setDragId(null); setOver(null);
+      if (target) void moveReport(r, target);
+    },
+  });
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -335,11 +386,12 @@ export default function Admin() {
           <button data-testid="button-retry-list" onClick={() => list.refetch()} className="mt-3 h-10 rounded-full bg-foreground px-5 text-sm font-semibold text-background">{t('retry')}</button>
         </div>
       ) : (
-        <>
+        <LayoutGroup id="admin-kanban">
+          <p className="mx-4 mt-5 text-xs text-muted-foreground md:mx-6">{L('Drag cards by the grip into a status column (or a status tab on mobile). Changes save automatically. Press Esc to cancel.', 'اسحب البطاقة من المقبض إلى عمود الحالة أو تبويبها على الهاتف. تُحفظ التغييرات تلقائياً. اضغط Esc للإلغاء.')}</p>
           <div role="tablist" className="mx-4 mt-6 grid grid-cols-4 gap-1 rounded-2xl bg-secondary/70 p-1 md:hidden">
             {STATUSES.map((s) => (
-              <button key={s} role="tab" aria-selected={tab === s} data-testid={`tab-${s}`} onClick={() => setTab(s)}
-                className={cn('flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition', tab === s ? 'bg-card float-shadow' : 'text-muted-foreground')}>
+              <button key={s} role="tab" aria-selected={tab === s} data-kanban-status={s} data-testid={`tab-${s}`} onClick={() => setTab(s)}
+                className={cn('flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition', tab === s ? 'bg-card float-shadow' : 'text-muted-foreground', dragged && over === s && dragged.status !== s && 'ring-2 ring-foreground')}>
                 <span className="flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: STATUS_COLOR[s] }} /><span className="font-mono">{list.isLoading ? '-' : num(counts[s], lang)}</span></span>
                 <span className="w-full truncate text-center">{t(`st_${s}` as const)}</span>
               </button>
@@ -349,7 +401,7 @@ export default function Admin() {
             {STATUSES.map((s) => {
               const col = reports.filter((r) => r.status === s);
               return (
-                <section key={s} data-testid={`column-${s}`} className={cn('min-w-0 rounded-[24px] bg-secondary/70 p-2.5', tab !== s && 'hidden md:block')}>
+                <section key={s} data-kanban-status={s} data-testid={`column-${s}`} className={cn('min-h-[220px] min-w-0 rounded-[24px] bg-secondary/70 p-2.5 transition-colors', tab !== s && 'hidden md:block', dragged && over === s && dragged.status !== s && 'bg-accent ring-2 ring-foreground/60')}>
                   <div className="flex items-center justify-between px-1.5 pb-3 pt-1">
                     <span className="flex items-center gap-2 text-sm font-bold"><span className="size-2.5 rounded-full" style={{ background: STATUS_COLOR[s] }} />{t(`st_${s}` as const)}</span>
                     <span className="rounded-full bg-card px-2 py-0.5 font-mono text-xs font-semibold">{list.isLoading ? '-' : num(col.length, lang)}</span>
@@ -361,7 +413,7 @@ export default function Admin() {
                       <div className="flex h-28 items-center justify-center rounded-2xl border-2 border-dashed border-border text-xs font-medium text-muted-foreground sm:col-span-2 md:col-span-1">{t('emptyColumn')}</div>
                     ) : (
                       col.map((r) => (
-                        <Card key={r.id} r={r} onOpen={() => setOpenId(r.id)} busy={pending && vars?.id === r.id} onMove={(ns) => run(r, { status: ns })} />
+                        <Card key={r.id} r={r} onOpen={() => setOpenId(r.id)} busy={checkingId === r.id || (pending && vars?.id === r.id)} dragDisabled={pending || checkingId !== null || (dragId !== null && dragId !== r.id)} drag={dragFor(r)} onMove={(ns) => { void moveReport(r, ns); }} />
                       ))
                     )}
                   </div>
@@ -369,7 +421,7 @@ export default function Admin() {
               );
             })}
           </div>
-        </>
+        </LayoutGroup>
       )}
       <AnimatePresence>{open && <ManagePanel key={open.id} r={open} onClose={() => setOpenId(null)} />}</AnimatePresence>
     </div>

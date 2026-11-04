@@ -1,0 +1,381 @@
+{
+  "notes": "Fictional AI-generated demo scenes. Detail crops are not independent submissions or additional evidence.",
+  "reports": [
+    {
+      "key": "damascus-curb",
+      "photos": [
+        "/api/storage/objects/uploads/7c17341a-1fef-4233-a0d1-875d86e45506"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "damascus-market-bins",
+      "photos": [
+        "/api/storage/objects/uploads/8c36e76c-52cd-4b3f-b548-01ba0a979d45"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "damascus-balcony",
+      "photos": [
+        "/api/storage/objects/uploads/7bb47a31-f688-4b79-920b-239f249297af",
+        "/api/storage/objects/uploads/2ccbf751-c509-48b3-b93a-505513b87ba2",
+        "/api/storage/objects/uploads/b7e609b4-8443-470f-9987-c20e0f48b3de"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "aleppo-irrigation",
+      "photos": [
+        "/api/storage/objects/uploads/8bc6e56b-50bd-4418-b6e5-a3de43ca3bca",
+        "/api/storage/objects/uploads/ee180d16-43e1-40eb-9d83-0e19dcf9a2d1",
+        "/api/storage/objects/uploads/7afbc03e-1a2c-4ef2-98b2-a43fd7ff11be"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "aleppo-bus-sign",
+      "photos": [
+        "/api/storage/objects/uploads/cab92bfc-917c-45a7-9c3a-e2b5610b2f4b"
+      ],
+      "repairPhotos": [
+        "/api/storage/objects/uploads/3a4b3b42-6c53-48f9-a457-deae56645d9e"
+      ]
+    },
+    {
+      "key": "aleppo-drain-cover",
+      "photos": [
+        "/api/storage/objects/uploads/e3cd6f84-41a5-4f01-87e8-f8c7c535ffc7",
+        "/api/storage/objects/uploads/3153ff65-ddf9-44cd-bf9e-a928953cc7fa"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "aleppo-signpost",
+      "photos": [
+        "/api/storage/objects/uploads/b0b6747d-8138-432c-9965-0c5acf8bddfb"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "homs-playground-fence",
+      "photos": [
+        "/api/storage/objects/uploads/afee5ef2-4726-48a4-9f86-5cbe47510f88",
+        "/api/storage/objects/uploads/48660edf-5d35-4f0e-985f-364893e73662"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "homs-underpass-lights",
+      "photos": [
+        "/api/storage/objects/uploads/cadda279-b7a2-481e-9d07-f5f736f3f524",
+        "/api/storage/objects/uploads/36cb9137-e341-4872-8640-f6ceb4c69df5"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "homs-footbridge",
+      "photos": [
+        "/api/storage/objects/uploads/b0a03d9a-6706-4ffb-92c1-dd3cfcab453b",
+        "/api/storage/objects/uploads/f503e85c-ea22-4592-9f58-b0b7993d7540"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "latakia-seawall",
+      "photos": [
+        "/api/storage/objects/uploads/d3fec7d3-1031-45c3-917c-80e5bc5ce30e",
+        "/api/storage/objects/uploads/b23513e2-7cc6-42cf-b8aa-d2a265639831"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "latakia-bus-ramp",
+      "photos": [
+        "/api/storage/objects/uploads/18ad35d7-0d22-4941-b8ac-4cbc6965d0ef"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "latakia-beach-bins",
+      "photos": [
+        "/api/storage/objects/uploads/af72858b-0150-450f-9976-c532bc3aadcf",
+        "/api/storage/objects/uploads/d5d15d1c-482b-4dc7-acad-abf106baf7d3"
+      ],
+      "repairPhotos": []
+    },
+    {
+      "key": "latakia-fountain",
+      "photos": [
+        "/api/storage/objects/uploads/ffee2798-bf27-409d-b0cc-c03b342d68f8",
+        "/api/storage/objects/uploads/d3c9a2af-7e22-48f4-9ca1-49b00f40fce6"
+      ],
+      "repairPhotos": [
+        "/api/storage/objects/uploads/93ccaf48-7bb3-4293-b2d3-031cf1b7a314"
+      ]
+    },
+    {
+      "key": "damascus-crossing-signal",
+      "photos": [
+        "/api/storage/objects/uploads/d1594078-d62a-4a64-be59-ba1ee29b7b62",
+        "/api/storage/objects/uploads/54e6880c-fe83-43c9-bb90-098d006c0a7a",
+        "/api/storage/objects/uploads/4f527d27-9f2f-461b-90e6-1501f7d72ceb"
+      ],
+      "repairPhotos": [
+        "/api/storage/objects/uploads/9ba06c8f-ed0d-4f95-b37e-ae7c9d231dee"
+      ]
+    },
+    {
+      "key": "homs-recycling",
+      "photos": [
+        "/api/storage/objects/uploads/83399e89-fd2f-4381-b36c-184132af90f4",
+        "/api/storage/objects/uploads/a716ebcb-62d8-49b8-8d47-2897526a4c13"
+      ],
+      "repairPhotos": [
+        "/api/storage/objects/uploads/d6d679c9-6463-42ff-8e11-2e9235896df2"
+      ]
+    }
+  ],
+  "photos": {
+    "/api/storage/objects/uploads/7c17341a-1fef-4233-a0d1-875d86e45506": {
+      "place": "Al-Midan, neighbourhood pharmacy crossing, Damascus — illustrative demo",
+      "placeAr": "الميدان، معبر قرب صيدلية الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/8c36e76c-52cd-4b3f-b548-01ba0a979d45": {
+      "place": "Al-Salihiyah, side alley off the market, Damascus — illustrative demo",
+      "placeAr": "الصالحية، زقاق جانبي قرب السوق — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/9761c2a2-2203-4976-a6e4-edf00feebe31": {
+      "place": "Kafr Sousa, shopping street junction, Damascus — illustrative demo",
+      "placeAr": "كفرسوسة، تقاطع شارع تجاري — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/1be5c238-5cc4-47b4-9ebb-800170a1ba50": {
+      "place": "Kafr Sousa, shopping street junction, Damascus — illustrative demo",
+      "placeAr": "كفرسوسة، تقاطع شارع تجاري — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/4d3c9dbf-0c33-44e1-b314-c3ba83451b4c": {
+      "place": "Kafr Sousa, shopping street junction, Damascus — illustrative demo",
+      "placeAr": "كفرسوسة، تقاطع شارع تجاري — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/847d518f-22fb-473c-8f13-39f4198ca66f": {
+      "place": "Kafr Sousa, shopping street junction — illustrative repair",
+      "placeAr": "كفرسوسة، تقاطع شارع تجاري — إصلاح توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/7bb47a31-f688-4b79-920b-239f249297af": {
+      "place": "Rukn al-Din, residential shopping lane, Damascus — illustrative demo",
+      "placeAr": "ركن الدين، شارع تجاري سكني — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/2ccbf751-c509-48b3-b93a-505513b87ba2": {
+      "place": "Rukn al-Din, residential shopping lane, Damascus — illustrative demo",
+      "placeAr": "ركن الدين، شارع تجاري سكني — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/b7e609b4-8443-470f-9987-c20e0f48b3de": {
+      "place": "Rukn al-Din, residential shopping lane, Damascus — illustrative demo",
+      "placeAr": "ركن الدين، شارع تجاري سكني — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/8bc6e56b-50bd-4418-b6e5-a3de43ca3bca": {
+      "place": "Al-Mohafaza, neighbourhood public garden, Aleppo — illustrative demo",
+      "placeAr": "المحافظة، حديقة عامة في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/ee180d16-43e1-40eb-9d83-0e19dcf9a2d1": {
+      "place": "Al-Mohafaza, neighbourhood public garden, Aleppo — illustrative demo",
+      "placeAr": "المحافظة، حديقة عامة في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/7afbc03e-1a2c-4ef2-98b2-a43fd7ff11be": {
+      "place": "Al-Mohafaza, neighbourhood public garden, Aleppo — illustrative demo",
+      "placeAr": "المحافظة، حديقة عامة في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/cab92bfc-917c-45a7-9c3a-e2b5610b2f4b": {
+      "place": "Al-Furqan, local bus interchange, Aleppo — illustrative demo",
+      "placeAr": "الفرقان، موقف تبديل الحافلات — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/3a4b3b42-6c53-48f9-a457-deae56645d9e": {
+      "place": "Al-Furqan, local bus interchange — illustrative repair",
+      "placeAr": "الفرقان، موقف تبديل الحافلات — إصلاح توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/e3cd6f84-41a5-4f01-87e8-f8c7c535ffc7": {
+      "place": "Al-Sabil, school-side pavement, Aleppo — illustrative demo",
+      "placeAr": "السبيل، رصيف بجوار مدرسة — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/3153ff65-ddf9-44cd-bf9e-a928953cc7fa": {
+      "place": "Al-Sabil, school-side pavement, Aleppo — illustrative demo",
+      "placeAr": "السبيل، رصيف بجوار مدرسة — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/b0b6747d-8138-432c-9965-0c5acf8bddfb": {
+      "place": "New Aleppo, neighbourhood service road, Aleppo — illustrative demo",
+      "placeAr": "حلب الجديدة، طريق خدمات في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/afee5ef2-4726-48a4-9f86-5cbe47510f88": {
+      "place": "Al-Waer, neighbourhood play area, Homs — illustrative demo",
+      "placeAr": "الوعر، ساحة ألعاب في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/48660edf-5d35-4f0e-985f-364893e73662": {
+      "place": "Al-Waer, neighbourhood play area, Homs — illustrative demo",
+      "placeAr": "الوعر، ساحة ألعاب في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/cadda279-b7a2-481e-9d07-f5f736f3f524": {
+      "place": "Al-Mahatta, pedestrian underpass, Homs — illustrative demo",
+      "placeAr": "المحطة، نفق المشاة — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/36cb9137-e341-4872-8640-f6ceb4c69df5": {
+      "place": "Al-Mahatta, pedestrian underpass, Homs — illustrative demo",
+      "placeAr": "المحطة، نفق المشاة — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/92858e58-af2f-4885-868b-856fff27ed70": {
+      "place": "Karm al-Shami, recycling corner, Homs — illustrative demo",
+      "placeAr": "كرم الشامي، زاوية جمع مواد التدوير — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/b4079bd9-0ad7-4501-8c65-48f0b3f0c1e1": {
+      "place": "Karm al-Shami, recycling corner — illustrative repair",
+      "placeAr": "كرم الشامي، زاوية جمع مواد التدوير — إصلاح توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/b0a03d9a-6706-4ffb-92c1-dd3cfcab453b": {
+      "place": "Al-Qusour, neighbourhood canal crossing, Homs — illustrative demo",
+      "placeAr": "القصور، معبر مشاة فوق قناة — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/f503e85c-ea22-4592-9f58-b0b7993d7540": {
+      "place": "Al-Qusour, neighbourhood canal crossing, Homs — illustrative demo",
+      "placeAr": "القصور، معبر مشاة فوق قناة — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/d3fec7d3-1031-45c3-917c-80e5bc5ce30e": {
+      "place": "Southern Corniche, seaside promenade, Latakia — illustrative demo",
+      "placeAr": "الكورنيش الجنوبي، الممشى البحري — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/b23513e2-7cc6-42cf-b8aa-d2a265639831": {
+      "place": "Southern Corniche, seaside promenade, Latakia — illustrative demo",
+      "placeAr": "الكورنيش الجنوبي، الممشى البحري — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/18ad35d7-0d22-4941-b8ac-4cbc6965d0ef": {
+      "place": "Al-Ziraa, neighbourhood bus stop, Latakia — illustrative demo",
+      "placeAr": "الزراعة، موقف حافلات في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/af72858b-0150-450f-9976-c532bc3aadcf": {
+      "place": "Northern beach, public access path, Latakia — illustrative demo",
+      "placeAr": "الشاطئ الشمالي، ممر وصول عام — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/d5d15d1c-482b-4dc7-acad-abf106baf7d3": {
+      "place": "Northern beach, public access path, Latakia — illustrative demo",
+      "placeAr": "الشاطئ الشمالي، ممر وصول عام — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/ffee2798-bf27-409d-b0cc-c03b342d68f8": {
+      "place": "Al-Awqaf, neighbourhood pocket park, Latakia — illustrative demo",
+      "placeAr": "الأوقاف، حديقة صغيرة في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/d3c9a2af-7e22-48f4-9ca1-49b00f40fce6": {
+      "place": "Al-Awqaf, neighbourhood pocket park, Latakia — illustrative demo",
+      "placeAr": "الأوقاف، حديقة صغيرة في الحي — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/93ccaf48-7bb3-4293-b2d3-031cf1b7a314": {
+      "place": "Al-Awqaf, neighbourhood pocket park — illustrative repair",
+      "placeAr": "الأوقاف، حديقة صغيرة في الحي — إصلاح توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/d1594078-d62a-4a64-be59-ba1ee29b7b62": {
+      "place": "Kafr Sousa, shopping street junction, Damascus — illustrative demo",
+      "placeAr": "كفرسوسة، تقاطع شارع تجاري — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/54e6880c-fe83-43c9-bb90-098d006c0a7a": {
+      "place": "Kafr Sousa, shopping street junction, Damascus — illustrative demo",
+      "placeAr": "كفرسوسة، تقاطع شارع تجاري — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/4f527d27-9f2f-461b-90e6-1501f7d72ceb": {
+      "place": "Kafr Sousa, shopping street junction, Damascus — illustrative demo",
+      "placeAr": "كفرسوسة، تقاطع شارع تجاري — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/9ba06c8f-ed0d-4f95-b37e-ae7c9d231dee": {
+      "place": "Kafr Sousa, shopping street junction — illustrative repair",
+      "placeAr": "كفرسوسة، تقاطع شارع تجاري — إصلاح توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/83399e89-fd2f-4381-b36c-184132af90f4": {
+      "place": "Karm al-Shami, recycling corner, Homs — illustrative demo",
+      "placeAr": "كرم الشامي، زاوية جمع مواد التدوير — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    },
+    "/api/storage/objects/uploads/a716ebcb-62d8-49b8-8d47-2897526a4c13": {
+      "place": "Karm al-Shami, recycling corner, Homs — illustrative demo",
+      "placeAr": "كرم الشامي، زاوية جمع مواد التدوير — مشهد تجريبي توضيحي",
+      "kind": "ai",
+      "detailCrop": true
+    },
+    "/api/storage/objects/uploads/d6d679c9-6463-42ff-8e11-2e9235896df2": {
+      "place": "Karm al-Shami, recycling corner — illustrative repair",
+      "placeAr": "كرم الشامي، زاوية جمع مواد التدوير — إصلاح توضيحي",
+      "kind": "ai",
+      "detailCrop": false
+    }
+  }
+}
