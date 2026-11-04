@@ -161,15 +161,15 @@ export default function Explore() {
             </button>
           ))}
         </FilterScrollRow>
-        <div className="flex items-center justify-between border-b pb-3">
-          <div className="flex rounded-full bg-secondary p-0.5">
+        <div className="flex items-center gap-2 border-b pb-3">
+          <div className="flex min-w-0 flex-1 rounded-full bg-secondary p-0.5">
             {(['priority', 'recent', 'near'] as const).map((k) => (
-              <button key={k} data-testid={`sort-${k}`} onClick={() => setSortSafe(k)} className={cn('flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition', sort === k ? 'bg-card shadow-sm' : 'text-muted-foreground')}>
+              <button key={k} data-testid={`sort-${k}`} onClick={() => setSortSafe(k)} className={cn('flex h-7 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[11px] font-semibold transition', sort === k ? 'bg-card shadow-sm' : 'text-muted-foreground')}>
                 {k === 'near' && locating && <Loader2 className="size-3 animate-spin" />}{t(`sort_${k}` as const)}
               </button>
             ))}
           </div>
-          <span className="font-mono text-[11px] text-muted-foreground" data-testid="text-count">{list.isFetching && !list.isLoading ? <Loader2 className="size-3 animate-spin" /> : `${num(reports.length, lang)} ${t('issues')}`}</span>
+          <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-muted-foreground" data-testid="text-count">{list.isFetching && !list.isLoading ? <Loader2 className="size-3 animate-spin" /> : `${num(reports.length, lang)} ${t('issues')}`}</span>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
