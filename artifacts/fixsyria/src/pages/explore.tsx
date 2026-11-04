@@ -15,6 +15,7 @@ import { ReportDetail } from '@/components/report-detail';
 import { ReportModal } from '@/components/report-modal';
 import { ReportRow, RowSkeleton } from '@/components/bits';
 import { Logo, NavControls } from '@/components/top-bar';
+import { FilterScrollRow } from '@/components/filter-scroll-row';
 import { cn } from '@/lib/utils';
 
 function useDebounced<T>(v: T, ms = 300) {
@@ -130,15 +131,15 @@ export default function Explore() {
           <input data-testid="input-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className="h-12 w-full rounded-2xl bg-secondary pe-10 ps-10 text-[15px] font-medium outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-foreground" />
           {search && <button onClick={() => setSearch('')} className="absolute end-3 top-1/2 -translate-y-1/2" aria-label={t('close')}><X className="size-4" /></button>}
         </div>
-        <div className="grid grid-cols-4 gap-1 rounded-2xl bg-foreground p-3 text-background">
+        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-foreground p-3 text-background">
           {stats.map((x) => (
-            <div key={x.k} data-testid={`stat-${x.k}`}>
-              <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-background/60"><span className="size-1.5 rounded-full" style={{ background: x.k === 'upvotes' ? 'hsl(var(--background))' : x.c }} />{t(x.k)}</div>
-              <div className="mt-1 font-mono text-xl font-semibold">{x.v == null ? <span className="inline-block h-5 w-8 animate-pulse rounded bg-background/20" /> : num(x.v, lang)}</div>
+            <div key={x.k} data-testid={`stat-${x.k}`} className="flex h-20 w-full min-w-0 flex-col justify-center px-1">
+              <div className="flex h-8 items-center gap-1 text-[10px] font-medium uppercase leading-4 tracking-wider text-background/60"><span className="size-1.5 shrink-0 rounded-full" style={{ background: x.k === 'upvotes' ? 'hsl(var(--background))' : x.c }} /><span className="min-w-0">{t(x.k)}</span></div>
+              <div className="mt-1 h-7 font-mono text-xl font-semibold tabular-nums tracking-tight">{x.v == null ? <span className="inline-block h-5 w-8 animate-pulse rounded bg-background/20" /> : num(x.v, lang)}</div>
             </div>
           ))}
         </div>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 no-scrollbar">
+        <FilterScrollRow label={lang === 'ar' ? 'المدن' : 'cities'}>
           <button data-testid="filter-city-all" className={chip(!city)} onClick={() => goCity('')}>{t('allCities')}</button>
           {CITIES.map((c) => <button key={c.id} data-testid={`filter-city-${c.id}`} className={chip(city === c.id)} onClick={() => goCity(c.id)}>{t(c.id)}</button>)}
           {CAMPUSES.map((c) => (
@@ -146,20 +147,20 @@ export default function Explore() {
               <GraduationCap className="size-3.5" />{t(c.id)}
             </button>
           ))}
-        </div>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 no-scrollbar">
+        </FilterScrollRow>
+        <FilterScrollRow label={lang === 'ar' ? 'الفئات' : 'categories'}>
           <button className={chip(!category)} onClick={() => setCategory('')}>{t('all')}</button>
           {CATEGORIES.map(({ id, icon: Icon }) => (
             <button key={id} data-testid={`filter-category-${id}`} className={cn(chip(category === id), 'flex items-center gap-1.5')} onClick={() => setCategory(category === id ? '' : id)}><Icon className="size-3.5" />{t(`cat_${id}` as const)}</button>
           ))}
-        </div>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 no-scrollbar">
+        </FilterScrollRow>
+        <FilterScrollRow label={lang === 'ar' ? 'الحالات' : 'statuses'}>
           {STATUSES.map((st) => (
             <button key={st} data-testid={`filter-status-${st}`} className={cn(chip(status === st), 'flex items-center gap-1.5')} onClick={() => setStatus(status === st ? '' : st)}>
               <span className="size-2 rounded-full" style={{ background: STATUS_COLOR[st] }} />{t(`st_${st}` as const)}
             </button>
           ))}
-        </div>
+        </FilterScrollRow>
         <div className="flex items-center justify-between border-b pb-3">
           <div className="flex rounded-full bg-secondary p-0.5">
             {(['priority', 'recent', 'near'] as const).map((k) => (
@@ -206,7 +207,17 @@ export default function Explore() {
   );
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-background">
+    <div className="relative flex h-[100dvh] w-full overflow-hidden bg-background">
+      {/* Desktop sidebar occupies its own column, rather than covering the map. */}
+      <aside className="z-[700] hidden h-full w-[440px] shrink-0 flex-col overflow-hidden border-e border-border bg-card md:flex lg:w-[480px]">
+        <div className="flex items-center justify-between px-5 pt-5">
+          <Logo />
+          <span className="text-[11px] text-muted-foreground">{t('tagline')}</span>
+        </div>
+        {panel}
+      </aside>
+
+      <section aria-label={lang === 'ar' ? 'خريطة البلاغات' : 'Report map'} className="relative h-full min-w-0 flex-1">
       <div className="absolute inset-0 z-0">
         <ReportMap reports={reports} selectedId={selectedReport?.id ?? selected} onSelect={setSelected} fly={fly} me={me} />
       </div>
@@ -214,17 +225,8 @@ export default function Explore() {
       {/* Top bar */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[600] flex flex-wrap items-start justify-between gap-2 p-3 md:p-4">
         <div className="pointer-events-auto flex h-12 items-center rounded-full bg-card px-4 float-shadow md:hidden"><Logo /></div>
-        <NavControls className="pointer-events-auto ms-auto md:max-w-[calc(100%-432px)]" />
+        <NavControls className="pointer-events-auto ms-auto" />
       </div>
-
-      {/* Desktop panel */}
-      <aside className="absolute bottom-4 start-4 top-4 z-[700] hidden w-[400px] flex-col overflow-hidden rounded-[28px] bg-card float-shadow md:flex">
-        <div className="flex items-center justify-between px-5 pt-5">
-          <Logo />
-          <span className="text-[11px] text-muted-foreground">{t('tagline')}</span>
-        </div>
-        {panel}
-      </aside>
 
       {/* Desktop detail */}
       <AnimatePresence>
@@ -241,12 +243,12 @@ export default function Explore() {
       </AnimatePresence>
 
       {/* Map actions */}
-      <div className="absolute bottom-[calc(7.5rem+env(safe-area-inset-bottom))] end-3 z-[650] flex flex-col items-end gap-2 md:bottom-6 md:end-auto md:start-[432px]">
+      <div className="absolute bottom-[calc(7.5rem+env(safe-area-inset-bottom))] end-3 z-[650] flex flex-col items-end gap-2 md:bottom-6 md:end-auto md:start-6">
         <button data-testid="button-near-me" onClick={() => nearMe(false)} aria-label={t('nearMe')} className="flex size-12 items-center justify-center rounded-full bg-card float-shadow transition active:scale-90">
           {locating ? <Loader2 className="size-5 animate-spin" /> : <LocateFixed className="size-5" />}
         </button>
       </div>
-      <button data-testid="button-report-fab" onClick={openReport} className="absolute bottom-[calc(7.5rem+env(safe-area-inset-bottom))] start-3 z-[650] flex h-14 items-center gap-2 rounded-full bg-foreground pe-6 ps-5 font-semibold text-background float-shadow transition hover:scale-[1.03] active:scale-95 md:bottom-6 md:start-auto md:end-[440px]">
+      <button data-testid="button-report-fab" onClick={openReport} className={cn("absolute bottom-[calc(7.5rem+env(safe-area-inset-bottom))] start-3 z-[650] flex h-14 items-center gap-2 rounded-full bg-foreground pe-6 ps-5 font-semibold text-background float-shadow transition hover:scale-[1.03] active:scale-95 md:bottom-6 md:start-auto md:end-6", selected != null && "xl:end-[440px]")}>
         <Plus className="size-5" />{t('reportIssue')}
       </button>
 
@@ -288,6 +290,7 @@ export default function Explore() {
       </AnimatePresence>
 
       <ReportModal open={modal} onClose={() => setModal(false)} start={modalStart} onCreated={(r) => { setModal(false); setSelected(r.id); }} />
+      </section>
     </div>
   );
 }
