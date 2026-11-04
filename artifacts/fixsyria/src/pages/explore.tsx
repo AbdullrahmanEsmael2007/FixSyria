@@ -16,6 +16,7 @@ import { ReportModal } from '@/components/report-modal';
 import { ReportRow, RowSkeleton } from '@/components/bits';
 import { Logo, NavControls } from '@/components/top-bar';
 import { FilterScrollRow } from '@/components/filter-scroll-row';
+import { IssueBrowsePanel } from '@/components/issue-browse-panel';
 import { cn } from '@/lib/utils';
 
 function useDebounced<T>(v: T, ms = 300) {
@@ -124,13 +125,14 @@ export default function Explore() {
   ] as const;
 
   const panel = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="space-y-3 px-4 pt-4">
-        <div className="relative">
+    <IssueBrowsePanel
+      activeCount={[city, category, status, sort !== 'priority'].filter(Boolean).length}
+      search={<div className="relative">
           <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input data-testid="input-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className="h-12 w-full rounded-2xl bg-secondary pe-10 ps-10 text-[15px] font-medium outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-foreground" />
           {search && <button onClick={() => setSearch('')} className="absolute end-3 top-1/2 -translate-y-1/2" aria-label={t('close')}><X className="size-4" /></button>}
-        </div>
+        </div>}
+      controls={<>
         <div className="grid grid-cols-4 gap-2 rounded-2xl bg-foreground p-3 text-background">
           {stats.map((x) => (
             <div key={x.k} data-testid={`stat-${x.k}`} className="flex h-20 w-full min-w-0 flex-col justify-center px-1">
@@ -171,8 +173,8 @@ export default function Explore() {
           </div>
           <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-muted-foreground" data-testid="text-count">{list.isFetching && !list.isLoading ? <Loader2 className="size-3 animate-spin" /> : `${num(reports.length, lang)} ${t('issues')}`}</span>
         </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+      </>}
+    >
         {list.isLoading ? (
           Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
         ) : list.isError ? (
@@ -202,8 +204,7 @@ export default function Explore() {
             </motion.div>
           ))
         )}
-      </div>
-    </div>
+    </IssueBrowsePanel>
   );
 
   return (
@@ -268,7 +269,7 @@ export default function Explore() {
             <ChevronUp className={cn('size-5 transition-transform', sheetOpen && 'rotate-180')} />
           </span>
         </button>
-        {sheetOpen && <div className="min-h-0 flex-1">{panel}</div>}
+        {sheetOpen && <div className="flex min-h-0 flex-1 flex-col">{panel}</div>}
       </motion.div>
 
       {/* Mobile detail sheet */}
