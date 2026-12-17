@@ -54,3 +54,6 @@ Thumbs.db
 .cache/
 .local/
 /generated-artifacts/
+
+# Separate video project kept local (large rendered media)
+/gov-promo/
