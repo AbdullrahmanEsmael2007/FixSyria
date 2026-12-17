@@ -11,10 +11,20 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /maps/config:
+    get:
+      operationId: getMapConfig
+      summary: Report the active basemap provider and the attribution it requires
+      responses:
+        "200":
+          description: Active basemap provider configuration
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MapConfig"}
   /maps/tiles/{style}/{z}/{x}/{y}:
     get:
       operationId: getMapTile
-      summary: Serve authenticated CARTO basemap tiles without exposing credentials
+      summary: Serve basemap tiles through the API so provider credentials stay server-side
       parameters:
         - {name: style, in: path, required: true, schema: {type: string, enum: [light_all, dark_all]}}
         - {name: z, in: path, required: true, schema: {type: integer, minimum: 0, maximum: 18}}
@@ -22,14 +32,13 @@ paths:
         - {name: y, in: path, required: true, schema: {type: integer, minimum: 0}}
       responses:
         "200":
-          description: CARTO tile image
+          description: Basemap tile image
           content:
             image/png:
               schema: {type: string, format: binary}
         "400": {description: Invalid tile coordinates}
         "429": {description: Too many tile requests}
         "502": {description: Tile provider unavailable or key rejected}
-        "503": {description: CARTO key not configured}
   /auth/user:
     get:
       operationId: getCurrentAuthUser
@@ -39,44 +48,6 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/AuthUserEnvelope"}
-  /login:
-    get:
-      operationId: beginBrowserLogin
-      responses:
-        "302": {description: Login redirect}
-  /callback:
-    get:
-      operationId: handleBrowserLoginCallback
-      responses:
-        "302": {description: Callback redirect}
-  /logout:
-    get:
-      operationId: logoutBrowserSession
-      responses:
-        "302": {description: Logout redirect}
-  /mobile-auth/token-exchange:
-    post:
-      operationId: exchangeMobileAuthorizationCode
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: "#/components/schemas/MobileTokenExchangeRequest"}
-      responses:
-        "200":
-          description: Session
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/MobileTokenExchangeSuccess"}
-  /mobile-auth/logout:
-    post:
-      operationId: logoutMobileSession
-      responses:
-        "200":
-          description: Logged out
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/LogoutSuccess"}
   /reports:
     get:
       operationId: listReports
@@ -206,6 +177,23 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Summary"}
+  /early-access:
+    post:
+      operationId: signupEarlyAccess
+      summary: Join the early access waitlist
+      description: Records an email address for launch invitations. Repeating an address is safe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/EarlyAccessSignup"}
+      responses:
+        "200":
+          description: Waitlist membership confirmed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/EarlyAccessResult"}
+        "400": {description: Invalid email address}
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -235,6 +223,13 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    MapConfig:
+      type: object
+      required: [provider, attribution, tintedDark]
+      properties:
+        provider: {type: string, enum: [carto, osm]}
+        attribution: {type: string}
+        tintedDark: {type: boolean, description: True when dark tiles are produced by tinting light tiles client-side}
     AuthUser:
       type: object
       required: [id, email, firstName, lastName, profileImageUrl]
@@ -252,25 +247,6 @@ components:
           oneOf:
             - {$ref: "#/components/schemas/AuthUser"}
             - {type: "null"}
-    MobileTokenExchangeRequest:
-      type: object
-      required: [code, code_verifier, redirect_uri, state]
-      properties:
-        code: {type: string, minLength: 1}
-        code_verifier: {type: string, minLength: 1}
-        redirect_uri: {type: string, minLength: 1}
-        state: {type: string, minLength: 1}
-        nonce: {type: string}
-    MobileTokenExchangeSuccess:
-      type: object
-      required: [token]
-      properties:
-        token: {type: string}
-    LogoutSuccess:
-      type: object
-      required: [success]
-      properties:
-        success: {type: boolean}
     Report:
       type: object
       required: [id, title, titleAr, description, descriptionAr, category, city, location, locationAr, lat, lng, status, upvotes, photos, repairPhotos, createdAt, updatedAt, voted, urgent]
@@ -392,4 +368,14 @@ components:
           type: string
       required:
         - status
+    EarlyAccessSignup:
+      type: object
+      required: [email]
+      properties:
+        email: {type: string, format: email, minLength: 5, maxLength: 254}
+    EarlyAccessResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: {type: boolean}
 

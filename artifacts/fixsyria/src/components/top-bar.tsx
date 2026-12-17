@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 export function Logo() {
   const { t, setAdminMode } = useI18n();
   return (
-    <Link href="/" onClick={() => setAdminMode(false)} data-testid="link-home" className="flex items-center gap-2">
+    <Link href="/map" onClick={() => setAdminMode(false)} data-testid="link-home" className="flex items-center gap-2">
       <img src={`${import.meta.env.BASE_URL}favicon.svg?v=syria-check`} alt="" aria-hidden="true" width={36} height={36} className="size-9 shrink-0" />
       <span className="text-[17px] font-extrabold tracking-tight">{t('brand')}</span>
     </Link>
@@ -25,9 +25,9 @@ export function NavControls({ className }: { className?: string }) {
   return (
     <div className={cn('flex max-w-full flex-wrap items-center gap-2', className)}>
       <div className="flex h-10 items-center rounded-full bg-card p-1 float-shadow">
-        {(['/', '/admin'] as const).map((p) => (
-          <Link key={p} href={p} onClick={() => setAdminMode(p === '/admin')} data-testid={`link-nav-${p === '/' ? 'map' : 'admin'}`} className={cn('flex h-8 items-center rounded-full px-3.5 text-sm font-semibold transition', loc === p ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}>
-            {p === '/' ? t('explore') : t('admin')}
+        {(['/map', '/admin'] as const).map((p) => (
+          <Link key={p} href={p} onClick={() => setAdminMode(p === '/admin')} data-testid={`link-nav-${p === '/map' ? 'map' : 'admin'}`} className={cn('flex h-8 items-center rounded-full px-3.5 text-sm font-semibold transition', loc === p ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground')}>
+            {p === '/map' ? t('explore') : t('admin')}
           </Link>
         ))}
       </div>

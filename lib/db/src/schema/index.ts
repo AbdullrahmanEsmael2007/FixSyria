@@ -18,4 +18,4 @@
 //   export type Post = typeof postsTable.$inferSelect;
 
 export * from "./reports";
-export * from "./auth";
+export * from "./early-access";

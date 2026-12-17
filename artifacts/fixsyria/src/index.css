@@ -383,6 +383,8 @@ html[dir='rtl'] body { font-family: 'IBM Plex Sans Arabic', 'Geist', sans-serif;
 .font-mono { font-feature-settings: 'tnum'; }
 .leaflet-container { background: hsl(220 10% 88%); font-family: inherit; }
 .map-dark .leaflet-container { background: #15171b; }
+/* OpenStreetMap has no dark basemap, so dark mode tints the light tiles. */
+.tiles-tinted-dark .leaflet-tile { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.92) saturate(.85); }
 .leaflet-control-attribution { font-size: 9px !important; background: hsl(var(--card) / .7) !important; border-radius: 6px 0 0 0; }
 .leaflet-control-zoom { display: none; }
 .fs-pin { position: relative; transition: transform .25s cubic-bezier(.2,.9,.3,1.3); }

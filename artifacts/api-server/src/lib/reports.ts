@@ -79,6 +79,8 @@ function haversine(lat:number,lng:number,a:number,b:number) {
   return 6371000*2*Math.asin(Math.sqrt(Math.min(1,h)));
 }
 
+// App Storage object paths carry no extension; local-disk uploads keep one so the
+// browser gets the right content type. Both forms refer to a real uploaded photo.
 export function validPhoto(path:string) {
-  return /^\/api\/storage\/objects\/uploads\/[a-f0-9-]+$/.test(path);
+  return /^\/api\/storage\/objects\/uploads\/[a-f0-9-]+(\.(png|jpe?g|webp|gif|svg|mp4))?$/.test(path);
 }

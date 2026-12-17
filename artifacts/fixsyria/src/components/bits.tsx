@@ -1,4 +1,5 @@
 import type { Report, ReportStatus } from '@workspace/api-client-react';
+import { useState } from 'react';
 import { useAuth } from '@/hooks/use-demo-auth';
 import { ArrowBigUp, ImageOff, LockKeyhole, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -22,7 +23,8 @@ export function StatusPill({ status, className }: { status: ReportStatus; classN
 
 export function Photo({ src, alt, className }: { src?: string; alt: string; className?: string }) {
   const { t, lang } = useI18n();
-  if (!src)
+  const [failed, setFailed] = useState(false);
+  if (!src || failed)
     return (
       <div className={cn('flex flex-col items-center justify-center gap-1 bg-muted text-muted-foreground', className)}>
         <ImageOff className="size-4" />
@@ -34,13 +36,13 @@ export function Photo({ src, alt, className }: { src?: string; alt: string; clas
   const url = seed ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}${src}` : src;
   if (!seed) return (
     <div className={cn('relative overflow-hidden', className)}>
-      <img src={url} alt={alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover bg-muted" />
+      <img src={url} alt={alt} loading="lazy" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover bg-muted" />
       {landmark && <span title={`${landmark.place} · AI-generated demo image, not incident evidence`} className="absolute bottom-1 end-1 rounded bg-black/70 px-1 font-mono text-[8px] uppercase tracking-wider text-white">{lang==='ar'?'تجريبي AI':'AI demo'}</span>}
     </div>
   );
   return (
     <div className={cn('relative overflow-hidden', className)}>
-      <img src={url} alt={alt} loading="lazy" className="size-full object-cover bg-muted" />
+      <img src={url} alt={alt} loading="lazy" onError={() => setFailed(true)} className="size-full object-cover bg-muted" />
       <span title={landmark ? `${landmark.place} · AI-generated demo image, not incident evidence` : "Illustrative sample photo, not incident evidence"} className="absolute bottom-1 end-1 rounded bg-black/70 px-1 font-mono text-[8px] uppercase tracking-wider text-white">
         {landmark ? landmark.kind==='ai' ? lang==='ar'?'تجريبي AI':'AI demo' : lang==='ar'?'مرجع للمكان':'Place reference' : lang==='ar'?'نموذج':'Sample'}
       </span>

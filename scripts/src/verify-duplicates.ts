@@ -1,11 +1,26 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { db, reportsTable, reportMergesTable, pool } from "@workspace/db";
 import { eq, inArray, or } from "drizzle-orm";
 
+// This regression writes rows straight through @workspace/db while the API writes over
+// HTTP. The embedded PGlite database under .local/pglite is driven by a single process
+// and never sees another process's commits, so those assertions would be meaningless -
+// and the concurrent writer risks corrupting the local demo data. Require a shared Postgres.
+if (!process.env.DATABASE_URL) {
+  console.error(
+    "verify-duplicates requires DATABASE_URL: it needs the same Postgres the API uses.\n" +
+      "The embedded PGlite database (.local/pglite) is single-process, so direct writes\n" +
+      "from this script would be lost. Run the API against DATABASE_URL to use this check.",
+  );
+  process.exit(1);
+}
+
+const { db, reportsTable, reportMergesTable, pool } = await import("@workspace/db");
+
 // Integration regression against the development API. Only this run's rows are removed.
-const base = "http://localhost:80/api";
+const origin = process.env.API_URL ?? "http://localhost:3001";
+const base = `${origin}/api`;
 const marker = `Duplicate regression ${randomUUID().slice(0,8)}`;
 const ids = new Set<number>();
 const a=randomUUID(), b=randomUUID();
@@ -19,7 +34,8 @@ async function upload(name:string) {
   const bytes=await readFile(new URL(`../../artifacts/fixsyria/public/images/${name}`,import.meta.url));
   const r=await call("/storage/uploads/request-url","POST",{name,size:bytes.length,contentType:"image/jpeg"});
   assert.equal(r.status,200);
-  const put=await fetch(r.data.uploadURL,{method:"PUT",headers:{"Content-Type":"image/jpeg"},body:bytes});
+  // In local-disk mode uploadURL is a root-relative path; signed provider URLs stay absolute.
+  const put=await fetch(new URL(r.data.uploadURL, origin),{method:"PUT",headers:{"Content-Type":"image/jpeg",Cookie:"fs_demo_role=admin"},body:bytes});
   assert.ok(put.ok,`Upload failed ${put.status}`);
   return "/api/storage"+r.data.objectPath;
 }

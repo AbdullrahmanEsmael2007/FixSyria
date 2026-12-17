@@ -5,6 +5,21 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type MapConfigProvider = typeof MapConfigProvider[keyof typeof MapConfigProvider];
+
+
+export const MapConfigProvider = {
+  carto: 'carto',
+  osm: 'osm',
+} as const;
+
+export interface MapConfig {
+  provider: MapConfigProvider;
+  attribution: string;
+  /** True when dark tiles are produced by tinting light tiles client-side */
+  tintedDark: boolean;
+}
+
 export interface AuthUser {
   id: string;
   /** @nullable */
@@ -19,26 +34,6 @@ export interface AuthUser {
 
 export interface AuthUserEnvelope {
   user: AuthUser | null;
-}
-
-export interface MobileTokenExchangeRequest {
-  /** @minLength 1 */
-  code: string;
-  /** @minLength 1 */
-  code_verifier: string;
-  /** @minLength 1 */
-  redirect_uri: string;
-  /** @minLength 1 */
-  state: string;
-  nonce?: string;
-}
-
-export interface MobileTokenExchangeSuccess {
-  token: string;
-}
-
-export interface LogoutSuccess {
-  success: boolean;
 }
 
 export type ReportCategory = typeof ReportCategory[keyof typeof ReportCategory];
@@ -239,6 +234,18 @@ export interface UploadUrlResponse {
 
 export interface HealthStatus {
   status: string;
+}
+
+export interface EarlyAccessSignup {
+  /**
+     * @minLength 5
+     * @maxLength 254
+     */
+  email: string;
+}
+
+export interface EarlyAccessResult {
+  ok: boolean;
 }
 
 export type ListReportsParams = {

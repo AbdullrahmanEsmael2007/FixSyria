@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useState } from 'react';
 import { useGetReport, getGetReportQueryKey } from '@workspace/api-client-react';
 import { Clock, GitMerge, Link2, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -31,6 +32,16 @@ export function StatusTrack({ status }: { status: (typeof STATUSES)[number] }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function RepairThumb({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <a href={src} target="_blank" rel="noreferrer" className="size-14 overflow-hidden rounded-lg">
+      <img src={src} alt="" onError={() => setFailed(true)} className="size-full object-cover" />
+    </a>
   );
 }
 
@@ -84,7 +95,7 @@ export function ReportDetail({ id, onClose }: { id: number; onClose: () => void 
     toast({ title: res.msg, variant: res.ok ? 'default' : 'destructive' });
   };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(`${location.origin}${import.meta.env.BASE_URL}?report=${r.id}`); toast({ title: t('linkCopied') }); } catch { /* clipboard unavailable */ }
+    try { await navigator.clipboard.writeText(`${location.origin}${import.meta.env.BASE_URL}map?report=${r.id}`); toast({ title: t('linkCopied') }); } catch { /* clipboard unavailable */ }
   };
 
   return (
@@ -118,7 +129,7 @@ export function ReportDetail({ id, onClose }: { id: number; onClose: () => void 
         )}
         {r.repairPhotos.length > 1 && (
           <div className="flex flex-wrap gap-1.5">
-            {r.repairPhotos.map((p, i) => <a key={p + i} href={p} target="_blank" rel="noreferrer" className="size-14 overflow-hidden rounded-lg"><img src={p} alt="" className="size-full object-cover" /></a>)}
+            {r.repairPhotos.map((p, i) => <RepairThumb key={p + i} src={p} />)}
           </div>
         )}
         <MergedHistory reports={r.mergedReports} />

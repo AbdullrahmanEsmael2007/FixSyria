@@ -9,7 +9,17 @@ import * as zod from 'zod';
 
 
 /**
- * @summary Serve authenticated CARTO basemap tiles without exposing credentials
+ * @summary Report the active basemap provider and the attribution it requires
+ */
+export const GetMapConfigResponse = zod.object({
+  "provider": zod.enum(['carto', 'osm']),
+  "attribution": zod.string(),
+  "tintedDark": zod.boolean().describe('True when dark tiles are produced by tinting light tiles client-side')
+})
+
+
+/**
+ * @summary Serve basemap tiles through the API so provider credentials stay server-side
  */
 export const getMapTilePathZMin = 0;
 export const getMapTilePathZMax = 18;
@@ -38,39 +48,6 @@ export const GetCurrentAuthUserResponse = zod.object({
   "lastName": zod.string().nullable(),
   "profileImageUrl": zod.string().nullable()
 }),zod.null()])
-})
-
-
-export const BeginBrowserLoginResponse = zod.void()
-
-
-export const HandleBrowserLoginCallbackResponse = zod.void()
-
-
-export const LogoutBrowserSessionResponse = zod.void()
-
-
-
-
-
-
-
-
-export const ExchangeMobileAuthorizationCodeBody = zod.object({
-  "code": zod.string().min(1),
-  "code_verifier": zod.string().min(1),
-  "redirect_uri": zod.string().min(1),
-  "state": zod.string().min(1),
-  "nonce": zod.string().optional()
-})
-
-export const ExchangeMobileAuthorizationCodeResponse = zod.object({
-  "token": zod.string()
-})
-
-
-export const LogoutMobileSessionResponse = zod.object({
-  "success": zod.boolean()
 })
 
 
@@ -498,6 +475,24 @@ export const GetSummaryResponse = zod.object({
   "inProgress": zod.number().int(),
   "resolved": zod.number().int(),
   "upvotes": zod.number().int()
+})
+
+
+/**
+ * Records an email address for launch invitations. Repeating an address is safe.
+ * @summary Join the early access waitlist
+ */
+export const signupEarlyAccessBodyEmailMin = 5;
+export const signupEarlyAccessBodyEmailMax = 254;
+
+
+
+export const SignupEarlyAccessBody = zod.object({
+  "email": zod.string().email().min(signupEarlyAccessBodyEmailMin).max(signupEarlyAccessBodyEmailMax)
+})
+
+export const SignupEarlyAccessResponse = zod.object({
+  "ok": zod.boolean()
 })
 
 

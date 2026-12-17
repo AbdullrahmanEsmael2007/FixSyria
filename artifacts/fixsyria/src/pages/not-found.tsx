@@ -11,7 +11,7 @@ export default function NotFound() {
         <p className="mt-6 font-mono text-sm text-muted-foreground">404</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">{t('notFound')}</h1>
         <p className="mt-2 text-muted-foreground">{t('notFoundBody')}</p>
-        <Link href="/" data-testid="link-go-home" className="mt-6 inline-flex h-12 items-center rounded-full bg-foreground px-6 font-semibold text-background">{t('goHome')}</Link>
+        <Link href="/map" data-testid="link-go-home" className="mt-6 inline-flex h-12 items-center rounded-full bg-foreground px-6 font-semibold text-background">{t('goHome')}</Link>
       </div>
     </div>
   );
