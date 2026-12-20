@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 
 export type Lang = 'en' | 'ar';
 
 const en = {
   brand: 'FixSyria',
   tagline: 'Make the street visible. Follow the repair.',
+  localDemoNote: 'Demo reports; your changes stay in this browser.',
   search: 'Search streets, issues, places',
   all: 'All',
   allCities: 'All cities',
@@ -50,7 +50,8 @@ const en = {
   away: 'away', directions: 'Open in maps', share: 'Copy link', linkCopied: 'Link copied',
   close: 'Close', back: 'Back', next: 'Next', submit: 'Submit report', cancel: 'Cancel',
   step: 'Step', of: 'of',
-  step1Title: 'Where is it, and what does it look like?',
+  step1Title: 'Where is it?',
+  localReportNote: 'Your report is saved only in this browser and is not shared.',
   step2Title: 'Tell the city what is broken',
   addPhoto: 'Add photo', takePhoto: 'Take or upload a photo',
   photoHint: 'JPEG, PNG or WebP, up to 10 MB. At least one photo.',
@@ -65,12 +66,12 @@ const en = {
   description: 'Description (optional)', descriptionPh: 'How big, how long, who it affects',
   checkingDup: 'Checking nearby reports',
   dupTitle: 'Is this the issue you are reporting?',
-  dupBody: 'These open reports are within 50 metres. Nearby does not always mean the same issue. Choose a match to add all your photos, or keep a separate report.',
-  dupYes: 'Same issue — support and add all photos', dupNo: 'No, this is a different issue',
-  dupAddEvidence: 'Same issue — add all photos (already supported)',
+  dupBody: 'These open reports saved in this browser are within 50 metres. Nearby does not always mean the same issue. Support a match or keep a separate report.',
+  dupYes: 'Same issue — support this report', dupNo: 'No, this is a different issue',
+  dupAddEvidence: 'You already supported this report',
   metresAway: 'metres away',
-  evidenceSaved: 'All your photos were saved to the existing issue.',
-  created: 'Report submitted. It is now on the map.',
+  evidenceSaved: 'Your update was saved in this browser.',
+  created: 'Report saved in this browser.',
   createFailed: 'Could not submit the report',
   signInTitle: 'Sign in to upload photos',
   signInBody: 'Browsing and voting are open to everyone. Photos are stored securely, so uploads need an account. Your report will be waiting when you return.',
@@ -110,6 +111,7 @@ export type TKey = keyof Dict;
 const ar: Dict = {
   brand: 'أصلح سوريا',
   tagline: 'اجعل الشارع مرئياً. تابع الإصلاح.',
+  localDemoNote: 'بلاغات تجريبية؛ تغييراتك محفوظة في هذا المتصفح.',
   search: 'ابحث عن شارع أو مشكلة أو مكان',
   all: 'الكل',
   allCities: 'كل المدن',
@@ -154,7 +156,8 @@ const ar: Dict = {
   away: 'بعيداً', directions: 'افتح في الخرائط', share: 'نسخ الرابط', linkCopied: 'تم نسخ الرابط',
   close: 'إغلاق', back: 'رجوع', next: 'التالي', submit: 'إرسال البلاغ', cancel: 'إلغاء',
   step: 'الخطوة', of: 'من',
-  step1Title: 'أين المشكلة، وكيف تبدو؟',
+  step1Title: 'أين المشكلة؟',
+  localReportNote: 'يُحفظ بلاغك في هذا المتصفح فقط ولا تتم مشاركته.',
   step2Title: 'أخبر المدينة بما هو معطل',
   addPhoto: 'أضف صورة', takePhoto: 'التقط صورة أو ارفعها',
   photoHint: 'JPEG أو PNG أو WebP، حتى ١٠ ميغابايت. صورة واحدة على الأقل.',
@@ -169,12 +172,12 @@ const ar: Dict = {
   description: 'الوصف (اختياري)', descriptionPh: 'ما حجمها، منذ متى، ومن تؤثر عليه',
   checkingDup: 'جارٍ التحقق من البلاغات القريبة',
   dupTitle: 'هل هذه هي المشكلة التي تبلغ عنها؟',
-  dupBody: 'هذه بلاغات مفتوحة ضمن ٥٠ متراً. القرب لا يعني دائماً أنها المشكلة نفسها. اختر البلاغ المطابق لإضافة جميع صورك، أو أنشئ بلاغاً منفصلاً.',
-  dupYes: 'نفس المشكلة — أيّد وأضف جميع الصور', dupNo: 'لا، هذه مشكلة مختلفة',
-  dupAddEvidence: 'نفس المشكلة — أضف جميع الصور (تم التأييد سابقاً)',
+  dupBody: 'هذه البلاغات المفتوحة المحفوظة في هذا المتصفح ضمن ٥٠ متراً. القرب لا يعني دائماً أنها المشكلة نفسها. أيّد البلاغ المطابق أو أنشئ بلاغاً منفصلاً.',
+  dupYes: 'المشكلة نفسها — أيّد هذا البلاغ', dupNo: 'لا، هذه مشكلة مختلفة',
+  dupAddEvidence: 'لقد أيدت هذا البلاغ مسبقاً',
   metresAway: 'متر بعيداً',
-  evidenceSaved: 'تم حفظ جميع صورك في البلاغ الموجود.',
-  created: 'تم إرسال البلاغ. إنه الآن على الخريطة.',
+  evidenceSaved: 'تم حفظ تحديثك في هذا المتصفح.',
+  created: 'تم حفظ البلاغ في هذا المتصفح.',
   createFailed: 'تعذر إرسال البلاغ',
   signInTitle: 'سجّل الدخول لرفع الصور',
   signInBody: 'التصفح والتأييد متاحان للجميع. تُحفظ الصور بأمان، لذا يتطلب الرفع حساباً. سيكون بلاغك بانتظارك عند عودتك.',
@@ -224,19 +227,10 @@ function stored<T extends string>(key: string, fallback: T): T {
   try { return (localStorage.getItem(key) as T) || fallback; } catch { return fallback; }
 }
 
-function setDemoCookie(admin: boolean) {
-  document.cookie = `fs_demo_role=${admin ? 'admin' : 'user'}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
-}
-
 export function AppPrefsProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
   const [lang, setLangS] = useState<Lang>(() => stored<Lang>('fs:lang', 'en'));
   const [dark, setDarkS] = useState(() => stored<string>('fs:dark', '0') === '1');
-  const [adminMode, setAdminS] = useState(() => {
-    const admin = window.location.pathname.replace(/\/+$/, '').endsWith('/admin');
-    setDemoCookie(admin);
-    return admin;
-  });
+  const [adminMode, setAdminS] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -250,11 +244,8 @@ export function AppPrefsProvider({ children }: { children: ReactNode }) {
   const setLang = useCallback((l: Lang) => { setLangS(l); localStorage.setItem('fs:lang', l); }, []);
   const setDark = useCallback((d: boolean) => { setDarkS(d); localStorage.setItem('fs:dark', d ? '1' : '0'); }, []);
   const setAdminMode = useCallback((v: boolean) => {
-    setDemoCookie(v);
     setAdminS(v);
-    localStorage.setItem('fs:admin', v ? '1' : '0');
-    queryClient.invalidateQueries();
-  }, [queryClient]);
+  }, []);
   const t = useCallback((k: TKey) => (lang === 'ar' ? ar : en)[k] ?? k, [lang]);
 
   const value = useMemo(() => ({ lang, setLang, t, dark, setDark, adminMode, setAdminMode }), [lang, setLang, t, dark, setDark, adminMode, setAdminMode]);

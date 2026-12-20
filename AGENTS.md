@@ -4,11 +4,10 @@ A bilingual civic application for reporting infrastructure issues in Syria, supp
 
 ## Run & operate
 - Install dependencies: `corepack pnpm install` (use `corepack pnpm` — plain `pnpm` may not be on PATH; nested pnpm calls inside lifecycle scripts fail, so root scripts are plain Node).
-- Start the app locally: `corepack pnpm run dev` — starts the API on http://localhost:3001 and the web app on http://localhost:5173. The landing page is `/`, the map is `/map`, and the admin interface is `/admin`.
-- Database: without `DATABASE_URL`, an embedded Postgres (PGlite) is used with data under `.local/pglite`, and the committed migrations in `lib/db/drizzle/` are applied automatically on boot. Set `DATABASE_URL` to use an external Postgres, managed with `corepack pnpm --filter @workspace/db run push`. After editing `lib/db/src/schema/`, regenerate migrations with `corepack pnpm --filter @workspace/db run generate`.
-- Uploads are stored on local disk under `.local/storage`.
-- Basemaps need no configuration: without `CARTO_API_KEY` the tile proxy serves OpenStreetMap raster tiles, and dark mode tints them in the browser. Set `CARTO_API_KEY` to switch to CARTO Positron/Dark Matter (CARTO now answers keyless requests with "API KEY REQUIRED" watermark tiles, so the old keyless CARTO URLs are not usable). `GET /api/maps/config` reports the active provider, its required attribution and whether dark tiles are tinted.
-- Full typecheck: `corepack pnpm run typecheck`. Production build: `corepack pnpm run build`.
+- Start the hosting POC locally: `corepack pnpm run dev` — starts only the static web app at http://localhost:5173. The map is at `/` and `/map`.
+- The hosting POC has no runtime API, database, accounts, or login. Seeded demo reports are loaded from `artifacts/fixsyria/src/lib/demo-reports.json`; visitor reports and votes are stored in that visitor's browser `localStorage` and are not shared across browsers.
+- Basemaps use OpenStreetMap raster tiles directly, with visible attribution. Follow the OpenStreetMap tile usage policy.
+- Full typecheck: `corepack pnpm run typecheck`. Static production build: `corepack pnpm run build`; output is `artifacts/fixsyria/dist/public`.
 - API codegen: `corepack pnpm --filter @workspace/api-spec run codegen`
 - Duplicate-flow integration regression: `corepack pnpm --filter @workspace/scripts exec tsx src/verify-duplicates.ts` (requires a running API **and** `DATABASE_URL`, because it writes rows directly while the API writes over HTTP and embedded PGlite is single-process; without `DATABASE_URL` it exits with an explanation. Creates and cleans only its own development reports).
 - Homs AI landmark demo images are NOT available locally: the four `/api/storage/objects/uploads/<uuid>` files referenced by `artifacts/fixsyria/src/lib/landmark-photos.json` lived in Replit App Storage and their source JPEGs (`generated-artifacts/city-samples/`) were never committed, so `scripts/src/use-landmark-demo-photos.ts` (which needs `REPLIT_DEV_DOMAIN`) cannot restore them. Those reports render the labelled "No photo" placeholder instead. To restore one, put any image at `.local/storage/uploads/<uuid>.png` (or `.jpg`/`.webp`) - extension-less object paths resolve by trying image extensions - and keep the labels that mark demo scenes as illustrative, not incident evidence.
@@ -26,16 +25,17 @@ A bilingual civic application for reporting infrastructure issues in Syria, supp
 ## Product and boundaries
 - Geographic focus: Damascus, Aleppo, Homs, Latakia, Damascus University and Al-Baath University.
 - English/LTR and Arabic/RTL; light/dark map modes.
-- This project is a demo: Map/Manage is the single view switch, automatically selecting the matching simulated user/admin persona without external login. Both can upload and report. Manage can update/delete reports. These are not secure roles; do not add another role toggle.
+- The hosting POC is a browser-local map demo. Reports and votes created by a visitor stay in that browser's local storage; they are not sent to a server or shared with other visitors.
+- The legacy API, database, admin, and upload workspaces remain in the repository for the original backend implementation; they are not routed or started by this hosting POC.
 - Potential issue reports cover hazards before failure, such as cracking walls and weakened utility poles. Homs examples are illustrative, not verified hazards.
-- **Management is intentionally a public demonstration toggle**, permitted by the original brief. It is not role-based security. Protect management API routes with server-enforced staff roles before real municipal use.
-- Each browser has one upvote per report; authenticated voters use their account identity. Anonymous browser voting is not Sybil-resistant.
+- The legacy API includes public demonstration management endpoints; they are not exposed by the hosting POC.
+- In the hosting POC, each browser profile can upvote each report once. The vote is local and is not Sybil-resistant or shared.
 - Open reports within 50 metres trigger duplicate suggestions, with same-category matches first. Residents explicitly choose the same issue (attach all photos; one support vote per browser) or a different issue.
 - Management can merge duplicate reports after reviewing both reports and the retained target status. Original reports stay archived, original links resolve to the target, and source descriptions/locations/photos/repair proof remain accessible. Merged records cannot be deleted through the public demo UI/API because that would break provenance and old links.
 - Recorded browser support is deduplicated during merging. Seeded illustrative support is carried separately and labeled as demo counts, not verified people.
 - Sample photos are generated illustrations, not real incident evidence.
 
-## Architecture decisions
+## Legacy API/database decisions (not used by the hosting POC)
 - PostgreSQL Haversine proximity queries avoid requiring PostGIS for the 50-metre suggestions. The embedded PGlite database speaks full PostgreSQL, so the same queries work with or without `DATABASE_URL`.
 - Report mutations share a transaction-level advisory lock, so creation, contributions and merges cannot race. Creation uses a persistent submission UUID and payload fingerprint; retries return the existing canonical report.
 - Merge redirects are flattened while immutable merge records retain original source/target links. Uploaded photo paths are unioned without silently truncating old evidence.

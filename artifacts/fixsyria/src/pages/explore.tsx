@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useAuth } from '@/hooks/use-demo-auth';
-import {
-  useGetSummary, useListReports, useGetReport, getGetReportQueryKey, getGetSummaryQueryKey, getListReportsQueryKey,
-  type ListReportsParams, type ListReportsSort, type Report,
-} from '@workspace/api-client-react';
+import type { ListReportsParams, ListReportsSort, Report } from '@workspace/api-client-react';
 import { ChevronUp, GraduationCap, Loader2, LocateFixed, Plus, RotateCw, Search, SearchX, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/lib/i18n';
 import { CAMPUSES, CATEGORIES, CITIES, STATUSES, STATUS_COLOR, geoErrorKey, getPosition, inSyria, num, type CityId } from '@/lib/domain';
-import { POLL, takeIntent, useVote } from '@/hooks/use-fixsyria';
+import { useVote } from '@/hooks/use-fixsyria';
+import { useLocalReport, useLocalReportList, useLocalSummary } from '@/hooks/use-local-reports';
 import { ReportMap, type FlyTarget } from '@/components/report-map';
 import { ReportDetail } from '@/components/report-detail';
 import { ReportModal } from '@/components/report-modal';
@@ -29,7 +26,6 @@ const chip = (on: boolean) => cn('h-8 shrink-0 rounded-full px-3 text-xs font-se
 export default function Explore() {
   const { t, lang } = useI18n();
   const { toast } = useToast();
-  const { isAuthenticated } = useAuth();
   const { vote, pending } = useVote();
 
   const [search, setSearch] = useState('');
@@ -58,20 +54,11 @@ export default function Explore() {
     return p;
   }, [sort, city, category, status, dSearch, me]);
 
-  const list = useListReports(params, { query: { queryKey: getListReportsQueryKey(params), refetchInterval: POLL, placeholderData: (prev) => prev } });
-  const summary = useGetSummary({ query: { queryKey: getGetSummaryQueryKey(), refetchInterval: POLL } });
-  const reports = list.data ?? [];
-  const linked = useGetReport(selected ?? 0, { query: {
-    queryKey: getGetReportQueryKey(selected ?? 0), enabled: selected != null && !reports.some(r=>r.id===selected),
-  } });
+  const list = useLocalReportList(params);
+  const summary = useLocalSummary();
+  const reports = list.data;
+  const linked = useLocalReport(selected ?? 0);
   const selectedReport = reports.find(r=>r.id===selected) ?? (selected != null ? linked.data : undefined);
-
-  // Resume a report flow interrupted by sign-in
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const i = takeIntent('report');
-    if (i && i.kind === 'report') { if (i.lat && i.lng) setModalStart({ lat: i.lat, lng: i.lng }); setModal(true); }
-  }, [isAuthenticated]);
 
   useEffect(() => {
     if (selected == null) return;
@@ -133,6 +120,7 @@ export default function Explore() {
           {search && <button onClick={() => setSearch('')} className="absolute end-3 top-1/2 -translate-y-1/2" aria-label={t('close')}><X className="size-4" /></button>}
         </div>}
       controls={<>
+          <p className="text-xs text-muted-foreground md:hidden">{t('localDemoNote')}</p>
         <div className="grid grid-cols-4 gap-2 rounded-2xl bg-foreground p-3 text-background">
           {stats.map((x) => (
             <div key={x.k} data-testid={`stat-${x.k}`} className="flex h-20 w-full min-w-0 flex-col justify-center px-1">
@@ -213,7 +201,7 @@ export default function Explore() {
       <aside className="z-[700] hidden h-full w-[440px] shrink-0 flex-col overflow-hidden border-e border-border bg-card md:flex lg:w-[480px]">
         <div className="flex items-center justify-between px-5 pt-5">
           <Logo />
-          <span className="text-[11px] text-muted-foreground">{t('tagline')}</span>
+          <span className="text-end text-[11px] text-muted-foreground">{t('localDemoNote')}</span>
         </div>
         {panel}
       </aside>

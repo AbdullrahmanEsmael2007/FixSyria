@@ -12,8 +12,6 @@ if (Number.isNaN(port) || port <= 0) {
 
 const basePath = process.env.BASE_PATH ?? '/';
 
-const apiTarget = `http://localhost:${process.env.API_PORT ?? 3001}`;
-
 export default defineConfig({
   base: basePath,
   plugins: [react(), tailwindcss()],
@@ -38,13 +36,6 @@ export default defineConfig({
     port,
     strictPort: true,
     host: '0.0.0.0',
-    allowedHosts: true,
-    proxy: {
-      '/api': {
-        target: apiTarget,
-        changeOrigin: true,
-      },
-    },
     fs: {
       strict: true,
     },
@@ -52,12 +43,5 @@ export default defineConfig({
   preview: {
     port,
     host: '0.0.0.0',
-    allowedHosts: true,
-    proxy: {
-      '/api': {
-        target: apiTarget,
-        changeOrigin: true,
-      },
-    },
   },
 });

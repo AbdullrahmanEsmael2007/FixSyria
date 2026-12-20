@@ -3,24 +3,11 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import type { Report } from '@workspace/api-client-react';
-import { useGetMapConfig } from '@workspace/api-client-react';
 import { useI18n } from '@/lib/i18n';
 import { STATUS_COLOR, SYRIA_BOUNDS, SYRIA_CENTER } from '@/lib/domain';
 
-export const tileUrl = (dark: boolean) =>
-  `/api/maps/tiles/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}`;
+export const tileUrl = () => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-
-// The API reports which basemap provider is actually serving tiles, so the credit
-// shown to the user matches the imagery instead of assuming a provider.
-function useTileProvider() {
-  const { data } = useGetMapConfig();
-  return {
-    attribution: data?.attribution ?? ATTR,
-    // Without a CARTO key the tiles come from OpenStreetMap, which has no dark variant.
-    tintedDark: data?.tintedDark ?? true,
-  };
-}
 
 function pinIcon(r: Report, selected: boolean) {
   const c = STATUS_COLOR[r.status];
@@ -74,7 +61,6 @@ export function ReportMap({
   reports: Report[]; selectedId: number | null; onSelect: (id: number | null) => void; fly: FlyTarget; me: { lat: number; lng: number } | null;
 }) {
   const { dark } = useI18n();
-  const tiles = useTileProvider();
   const markers = useMemo(
     () => reports.map((r) => ({ r, icon: pinIcon(r, r.id === selectedId) })),
     [reports, selectedId],
@@ -84,11 +70,11 @@ export function ReportMap({
       center={[33.5138, 36.2765]}
       zoom={12}
       minZoom={3}
-      className={dark && tiles.tintedDark ? 'size-full tiles-tinted-dark' : 'size-full'}
+      className={dark ? 'size-full tiles-tinted-dark' : 'size-full'}
       zoomControl={false}
       worldCopyJump={false}
     >
-      <TileLayer key={dark ? 'd' : 'l'} url={tileUrl(dark)} attribution={tiles.attribution} maxNativeZoom={18} maxZoom={20} />
+      <TileLayer url={tileUrl()} attribution={ATTR} maxNativeZoom={18} maxZoom={19} />
       <Controller fly={fly} />
       <ResizeMap />
       <ClickAway onClick={() => onSelect(null)} />
@@ -120,10 +106,9 @@ function PickEvents({ onPick }: { onPick: (lat: number, lng: number) => void }) 
 
 export function PickMap({ pos, onPick, fly }: { pos: { lat: number; lng: number }; onPick: (lat: number, lng: number) => void; fly: FlyTarget }) {
   const { dark } = useI18n();
-  const tiles = useTileProvider();
   return (
-    <MapContainer center={[pos.lat, pos.lng]} zoom={15} className={dark && tiles.tintedDark ? 'size-full tiles-tinted-dark' : 'size-full'} zoomControl={false} minZoom={3}>
-      <TileLayer key={dark ? 'd' : 'l'} url={tileUrl(dark)} attribution={tiles.attribution} maxNativeZoom={18} maxZoom={20} />
+    <MapContainer center={[pos.lat, pos.lng]} zoom={15} className={dark ? 'size-full tiles-tinted-dark' : 'size-full'} zoomControl={false} minZoom={3}>
+      <TileLayer url={tileUrl()} attribution={ATTR} maxNativeZoom={18} maxZoom={19} />
       <Controller fly={fly} />
       <ResizeMap />
       <PickEvents onPick={onPick} />
@@ -155,10 +140,9 @@ export function AdminMiniMap({ reports, selectedId, onSelect }: {
   reports: Report[]; selectedId: number | null; onSelect: (id: number | null) => void;
 }) {
   const { dark } = useI18n();
-  const tiles = useTileProvider();
   return (
-    <MapContainer center={[34.73,36.71]} zoom={12} minZoom={3} className={dark && tiles.tintedDark ? 'size-full tiles-tinted-dark' : 'size-full'} zoomControl={false} scrollWheelZoom={false}>
-      <TileLayer key={dark ? 'd' : 'l'} url={tileUrl(dark)} attribution={tiles.attribution} maxNativeZoom={18} maxZoom={20} />
+    <MapContainer center={[34.73,36.71]} zoom={12} minZoom={3} className={dark ? 'size-full tiles-tinted-dark' : 'size-full'} zoomControl={false} scrollWheelZoom={false}>
+      <TileLayer url={tileUrl()} attribution={ATTR} maxNativeZoom={18} maxZoom={19} />
       <ResizeMap />
       <AdminViewport reports={reports} selectedId={selectedId} />
       {reports.map(r => <Marker key={r.id} position={[r.lat,r.lng]} icon={pinIcon(r,r.id===selectedId)}

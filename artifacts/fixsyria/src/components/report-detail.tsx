@@ -1,11 +1,11 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
-import { useGetReport, getGetReportQueryKey } from '@workspace/api-client-react';
 import { Clock, GitMerge, Link2, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/lib/i18n';
 import { ago, catIcon, fmtDistance, rDesc, rLoc, rTitle, STATUSES, STATUS_COLOR } from '@/lib/domain';
-import { POLL, useVote } from '@/hooks/use-fixsyria';
+import { useVote } from '@/hooks/use-fixsyria';
+import { useLocalReport } from '@/hooks/use-local-reports';
 import { Photo, StatusPill, UpvoteButton } from './bits';
 import { cn } from '@/lib/utils';
 import { MergedHistory, SupportBreakdown } from './report-merging';
@@ -67,7 +67,7 @@ export function ReportDetail({ id, onClose }: { id: number; onClose: () => void 
   const { t, lang } = useI18n();
   const { toast } = useToast();
   const { vote, pending } = useVote();
-  const { data: r, isLoading, isError, refetch } = useGetReport(id, { query: { queryKey: getGetReportQueryKey(id), refetchInterval: POLL } });
+  const { data: r, isLoading, isError, refetch } = useLocalReport(id);
 
   if (isLoading)
     return (

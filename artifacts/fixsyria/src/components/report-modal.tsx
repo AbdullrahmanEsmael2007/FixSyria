@@ -1,27 +1,23 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  useCreateReport, useFindDuplicates, getFindDuplicatesQueryKey,
-  type Report, type ReportInputCategory,
-} from '@workspace/api-client-react';
+import type { Report, ReportInputCategory } from '@workspace/api-client-react';
 import { ArrowLeft, ArrowRight, Crosshair, Loader2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/lib/i18n';
 import { CATEGORIES, CITIES, geoErrorKey, getPosition, inSyria, nearestCity, rLoc, rTitle, type CityId } from '@/lib/domain';
-import { saveIntent, useInvalidateReports, useVote } from '@/hooks/use-fixsyria';
+import { useInvalidateReports, useVote } from '@/hooks/use-fixsyria';
+import { createLocalReport, findNearbyReports } from '@/lib/local-reports';
 import { PickMap, type FlyTarget } from './report-map';
-import { PhotoPicker } from './photo-picker';
 import { Photo, StatusPill } from './bits';
 import { cn } from '@/lib/utils';
 
 type Stage = 1 | 2 | 'dup';
 const DRAFT_KEY = 'fs:report-draft';
-type Draft = { photos: string[]; pos: {lat:number;lng:number}; city: CityId; location: string; category: ReportInputCategory | null; title: string; desc: string };
+type Draft = { pos: {lat:number;lng:number}; city: CityId; location: string; category: ReportInputCategory | null; title: string; desc: string };
 function readDraft(): Draft | null {
   try {
     const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
-    if(d && Array.isArray(d.photos) && d.photos.every((p:unknown) => typeof p === 'string') &&
-      Number.isFinite(d.pos?.lat) && Number.isFinite(d.pos?.lng) && CITIES.some(c=>c.id===d.city) &&
+    if(d && Number.isFinite(d.pos?.lat) && Number.isFinite(d.pos?.lng) && CITIES.some(c=>c.id===d.city) &&
       [d.location,d.title,d.desc].every(v=>typeof v === 'string') &&
       (d.category === null || CATEGORIES.some(c=>c.id===d.category))) return d as Draft;
   } catch { /* Saved server data is independent of optional browser drafts. */ }
@@ -34,12 +30,10 @@ export function ReportModal({ open, onClose, start, onCreated }: {
   const { t, lang } = useI18n();
   const { toast } = useToast();
   const invalidate = useInvalidateReports();
-  const create = useCreateReport();
   const { vote } = useVote();
   const [draft] = useState(readDraft);
 
   const [stage, setStage] = useState<Stage>(1);
-  const [photos, setPhotos] = useState<string[]>(draft?.photos ?? []);
   const [pos, setPos] = useState(draft?.pos ?? start);
   const [fly, setFly] = useState<FlyTarget>(null);
   const [city, setCity] = useState<CityId>(draft?.city ?? nearestCity(start.lat, start.lng));
@@ -52,7 +46,6 @@ export function ReportModal({ open, onClose, start, onCreated }: {
   const [touched, setTouched] = useState(false);
   const [dups, setDups] = useState<Report[]>([]);
   const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -64,18 +57,12 @@ export function ReportModal({ open, onClose, start, onCreated }: {
 
   useEffect(() => {
     if(!open) return;
-    if(!photos.length && !location && !title && !desc && !category) {
+    if(!location && !title && !desc && !category) {
       sessionStorage.removeItem(DRAFT_KEY);
       return;
     }
-    sessionStorage.setItem(DRAFT_KEY,JSON.stringify({photos,pos,city,location,category,title,desc}));
-  }, [open, photos, pos, city, location, category, title, desc]);
-
-  const dupParams = { lat: pos.lat, lng: pos.lng, ...(category ? { category } : {}) };
-  const dupQuery = useFindDuplicates(
-    dupParams,
-    { query: { queryKey: getFindDuplicatesQueryKey(dupParams), enabled: open && stage !== 1 } },
-  );
+    sessionStorage.setItem(DRAFT_KEY,JSON.stringify({pos,city,location,category,title,desc}));
+  }, [open, pos, city, location, category, title, desc]);
 
   const pick = (lat: number, lng: number) => {
     if (!inSyria(lat, lng)) { setGeoErr(t('outside')); return; }
@@ -93,59 +80,48 @@ export function ReportModal({ open, onClose, start, onCreated }: {
     } finally { setGeoBusy(false); }
   };
 
-  const reset = () => { sessionStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem('fs:submission'); setPhotos([]); setLocation(''); setCategory(null); setTitle(''); setDesc(''); };
+  const reset = () => { sessionStorage.removeItem(DRAFT_KEY); setLocation(''); setCategory(null); setTitle(''); setDesc(''); };
   const done = (r: Report) => { invalidate(r.id); toast({ title: t('created') }); reset(); onCreated(r); };
 
-  const doCreate = async (allowDuplicate: boolean) => {
+  const doCreate = async () => {
     if (!category) return;
     setBusy(true);
     try {
-      const input = {
+      const report = createLocalReport({
         title: title.trim(), titleAr: lang === 'ar' ? title.trim() : undefined,
         description: desc.trim() || undefined, category, city, location: location.trim(),
-        lat: pos.lat, lng: pos.lng, photos,
-      };
-      // Retain the same key across retries/reloads, including the different-issue override.
-      const signature = JSON.stringify(input);
-      let prior: {key:string;signature:string} | null = null;
-      try { prior = JSON.parse(sessionStorage.getItem('fs:submission') || 'null'); } catch { /* Replace an invalid draft key. */ }
-      const idempotencyKey = prior?.signature === signature ? prior.key : crypto.randomUUID();
-      sessionStorage.setItem('fs:submission',JSON.stringify({key:idempotencyKey,signature}));
-      const r = await create.mutateAsync({
-        data: { ...input, allowDuplicate, idempotencyKey },
+        lat: pos.lat, lng: pos.lng,
       });
-      done(r);
+      done(report);
     } catch (e) {
-      const err = e as { status?: number; data?: { duplicates?: Report[] } | null; message: string };
-      if (err.status === 409 && err.data?.duplicates?.length) { setDups(err.data.duplicates); setStage('dup'); }
-      else toast({ title: t('createFailed'), description: err.message, variant: 'destructive' });
+      toast({ title: t('createFailed'), description: (e as Error).message, variant: 'destructive' });
     } finally { setBusy(false); }
   };
 
   const submit = async () => {
     setTouched(true);
     if (!category || title.trim().length < 3) return;
-    const checked = await dupQuery.refetch();
-    if (checked.isError || !checked.data) {
-      toast({ title: t('createFailed'), description: checked.error?.message, variant: 'destructive' });
-      return;
-    }
-    const res = checked.data;
+    const res = findNearbyReports(pos.lat, pos.lng, category);
     if (res.length) { setDups(res); setStage('dup'); return; }
-    await doCreate(false);
+    await doCreate();
   };
 
   const voteDup = async (r: Report) => {
+    if (r.voted) {
+      toast({ title: t('alreadyVoted') });
+      reset();
+      onCreated(r);
+      return;
+    }
     setBusy(true);
-    const res = await vote(r.id, photos);
+    const res = await vote(r.id);
     setBusy(false);
     toast({ title: res.msg, variant: res.ok ? 'default' : 'destructive' });
     if (res.ok) { reset(); onCreated(res.report); }
   };
 
-  const step1Ok = photos.length > 0 && location.trim().length > 0 && !uploading;
-  const close = () => { if(!busy && !uploading) onClose(); };
-  const preserve = () => saveIntent({ kind: 'report', lat: pos.lat, lng: pos.lng });
+  const step1Ok = location.trim().length > 0;
+  const close = () => { if(!busy) onClose(); };
 
   return (
     <AnimatePresence>
@@ -172,7 +148,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
                 </p>
                 <h2 className="truncate text-lg font-bold tracking-tight">{stage === 1 ? t('step1Title') : stage === 2 ? t('step2Title') : t('dupTitle')}</h2>
               </div>
-              <button data-testid="button-close-modal" disabled={busy || uploading} onClick={close} className="flex size-9 items-center justify-center rounded-full bg-secondary disabled:opacity-40" aria-label={t('close')}><X className="size-4" /></button>
+              <button data-testid="button-close-modal" disabled={busy} onClick={close} className="flex size-9 items-center justify-center rounded-full bg-secondary disabled:opacity-40" aria-label={t('close')}><X className="size-4" /></button>
             </header>
             <div className="flex gap-1 px-5">
               {[1, 2].map((s) => <div key={s} className={cn('h-1 flex-1 rounded-full transition-colors duration-500', (stage === 1 ? 1 : 2) >= s ? 'bg-foreground' : 'bg-muted')} />)}
@@ -181,7 +157,6 @@ export function ReportModal({ open, onClose, start, onCreated }: {
             <div className="flex-1 overflow-y-auto px-5 pb-5 pt-4">
               {stage === 1 && (
                 <div className="space-y-4">
-                  <PhotoPicker value={photos} onChange={setPhotos} onBeforeLogin={preserve} onUploadingChange={setUploading} />
                   <div className="relative h-56 overflow-hidden rounded-2xl">
                     <PickMap pos={pos} onPick={pick} fly={fly} />
                     <button data-testid="button-gps" onClick={gps} disabled={geoBusy} className="absolute bottom-3 end-3 z-[500] flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background float-shadow active:scale-95">
@@ -190,6 +165,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
                     <span className="absolute start-3 top-3 z-[500] rounded-full bg-card/90 px-2.5 py-1 font-mono text-[10px] backdrop-blur">{pos.lat.toFixed(5)}, {pos.lng.toFixed(5)}</span>
                   </div>
                   <p className={cn('text-xs', geoErr ? 'font-medium text-destructive' : 'text-muted-foreground')} data-testid="text-geo">{geoErr ?? t('dragPin')}</p>
+                  <p className="text-xs text-muted-foreground">{t('localReportNote')}</p>
                   <div className="grid grid-cols-[auto_1fr] gap-2">
                     <select data-testid="select-city" value={city} onChange={(e) => setCity(e.target.value as CityId)} className="h-12 rounded-xl bg-secondary px-3 text-sm font-medium outline-none focus:ring-2 focus:ring-foreground">
                       {CITIES.map((c) => <option key={c.id} value={c.id}>{t(c.id)}</option>)}
@@ -250,18 +226,18 @@ export function ReportModal({ open, onClose, start, onCreated }: {
             <footer className="border-t bg-card px-5 py-3">
               {stage === 1 && (
                 <button data-testid="button-next" disabled={!step1Ok} onClick={() => setStage(2)} className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-foreground py-3.5 font-semibold text-background transition active:scale-[.99] disabled:opacity-30">
-                  {photos.length === 0 ? t('needPhoto') : !location.trim() ? t('needLocation') : t('next')}
+                  {!location.trim() ? t('needLocation') : t('next')}
                   {step1Ok && <ArrowRight className="size-4 rtl:rotate-180" />}
                 </button>
               )}
               {stage === 2 && (
                 <button data-testid="button-submit" disabled={busy} onClick={submit} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-foreground py-3.5 font-semibold text-background transition active:scale-[.99] disabled:opacity-50">
-                  {(busy || dupQuery.isFetching) && <Loader2 className="size-4 animate-spin" />}
-                  {dupQuery.isFetching ? t('checkingDup') : t('submit')}
+                  {busy && <Loader2 className="size-4 animate-spin" />}
+                  {t('submit')}
                 </button>
               )}
               {stage === 'dup' && (
-                <button data-testid="button-dup-no" disabled={busy} onClick={() => doCreate(true)} className="w-full rounded-2xl bg-secondary py-3.5 font-semibold transition active:scale-[.99] disabled:opacity-50">
+                <button data-testid="button-dup-no" disabled={busy} onClick={() => doCreate()} className="w-full rounded-2xl bg-secondary py-3.5 font-semibold transition active:scale-[.99] disabled:opacity-50">
                   {t('dupNo')}
                 </button>
               )}
