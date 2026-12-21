@@ -8,16 +8,18 @@ import { CATEGORIES, CITIES, geoErrorKey, getPosition, inSyria, nearestCity, rLo
 import { useInvalidateReports, useVote } from '@/hooks/use-fixsyria';
 import { createLocalReport, findNearbyReports } from '@/lib/local-reports';
 import { PickMap, type FlyTarget } from './report-map';
+import { PhotoPicker } from './photo-picker';
 import { Photo, StatusPill } from './bits';
 import { cn } from '@/lib/utils';
 
 type Stage = 1 | 2 | 'dup';
 const DRAFT_KEY = 'fs:report-draft';
-type Draft = { pos: {lat:number;lng:number}; city: CityId; location: string; category: ReportInputCategory | null; title: string; desc: string };
+type Draft = { photos: string[]; pos: {lat:number;lng:number}; city: CityId; location: string; category: ReportInputCategory | null; title: string; desc: string };
 function readDraft(): Draft | null {
   try {
     const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
-    if(d && Number.isFinite(d.pos?.lat) && Number.isFinite(d.pos?.lng) && CITIES.some(c=>c.id===d.city) &&
+    if(d && Array.isArray(d.photos) && d.photos.every((p:unknown) => typeof p === 'string') &&
+      Number.isFinite(d.pos?.lat) && Number.isFinite(d.pos?.lng) && CITIES.some(c=>c.id===d.city) &&
       [d.location,d.title,d.desc].every(v=>typeof v === 'string') &&
       (d.category === null || CATEGORIES.some(c=>c.id===d.category))) return d as Draft;
   } catch { /* Saved server data is independent of optional browser drafts. */ }
@@ -34,6 +36,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
   const [draft] = useState(readDraft);
 
   const [stage, setStage] = useState<Stage>(1);
+  const [photos, setPhotos] = useState<string[]>(draft?.photos ?? []);
   const [pos, setPos] = useState(draft?.pos ?? start);
   const [fly, setFly] = useState<FlyTarget>(null);
   const [city, setCity] = useState<CityId>(draft?.city ?? nearestCity(start.lat, start.lng));
@@ -46,6 +49,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
   const [touched, setTouched] = useState(false);
   const [dups, setDups] = useState<Report[]>([]);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -57,12 +61,12 @@ export function ReportModal({ open, onClose, start, onCreated }: {
 
   useEffect(() => {
     if(!open) return;
-    if(!location && !title && !desc && !category) {
+    if(!photos.length && !location && !title && !desc && !category) {
       sessionStorage.removeItem(DRAFT_KEY);
       return;
     }
-    sessionStorage.setItem(DRAFT_KEY,JSON.stringify({pos,city,location,category,title,desc}));
-  }, [open, pos, city, location, category, title, desc]);
+    sessionStorage.setItem(DRAFT_KEY,JSON.stringify({photos,pos,city,location,category,title,desc}));
+  }, [open, photos, pos, city, location, category, title, desc]);
 
   const pick = (lat: number, lng: number) => {
     if (!inSyria(lat, lng)) { setGeoErr(t('outside')); return; }
@@ -80,7 +84,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
     } finally { setGeoBusy(false); }
   };
 
-  const reset = () => { sessionStorage.removeItem(DRAFT_KEY); setLocation(''); setCategory(null); setTitle(''); setDesc(''); };
+  const reset = () => { sessionStorage.removeItem(DRAFT_KEY); setPhotos([]); setLocation(''); setCategory(null); setTitle(''); setDesc(''); };
   const done = (r: Report) => { invalidate(r.id); toast({ title: t('created') }); reset(); onCreated(r); };
 
   const doCreate = async () => {
@@ -90,7 +94,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
       const report = createLocalReport({
         title: title.trim(), titleAr: lang === 'ar' ? title.trim() : undefined,
         description: desc.trim() || undefined, category, city, location: location.trim(),
-        lat: pos.lat, lng: pos.lng,
+        lat: pos.lat, lng: pos.lng, photos,
       });
       done(report);
     } catch (e) {
@@ -107,21 +111,21 @@ export function ReportModal({ open, onClose, start, onCreated }: {
   };
 
   const voteDup = async (r: Report) => {
-    if (r.voted) {
+    if (r.voted && !photos.length) {
       toast({ title: t('alreadyVoted') });
       reset();
       onCreated(r);
       return;
     }
     setBusy(true);
-    const res = await vote(r.id);
+    const res = await vote(r.id, photos);
     setBusy(false);
     toast({ title: res.msg, variant: res.ok ? 'default' : 'destructive' });
     if (res.ok) { reset(); onCreated(res.report); }
   };
 
-  const step1Ok = location.trim().length > 0;
-  const close = () => { if(!busy) onClose(); };
+  const step1Ok = photos.length > 0 && location.trim().length > 0 && !uploading;
+  const close = () => { if(!busy && !uploading) onClose(); };
 
   return (
     <AnimatePresence>
@@ -148,7 +152,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
                 </p>
                 <h2 className="truncate text-lg font-bold tracking-tight">{stage === 1 ? t('step1Title') : stage === 2 ? t('step2Title') : t('dupTitle')}</h2>
               </div>
-              <button data-testid="button-close-modal" disabled={busy} onClick={close} className="flex size-9 items-center justify-center rounded-full bg-secondary disabled:opacity-40" aria-label={t('close')}><X className="size-4" /></button>
+              <button data-testid="button-close-modal" disabled={busy || uploading} onClick={close} className="flex size-9 items-center justify-center rounded-full bg-secondary disabled:opacity-40" aria-label={t('close')}><X className="size-4" /></button>
             </header>
             <div className="flex gap-1 px-5">
               {[1, 2].map((s) => <div key={s} className={cn('h-1 flex-1 rounded-full transition-colors duration-500', (stage === 1 ? 1 : 2) >= s ? 'bg-foreground' : 'bg-muted')} />)}
@@ -157,6 +161,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
             <div className="flex-1 overflow-y-auto px-5 pb-5 pt-4">
               {stage === 1 && (
                 <div className="space-y-4">
+                  <PhotoPicker value={photos} onChange={setPhotos} onUploadingChange={setUploading} />
                   <div className="relative h-56 overflow-hidden rounded-2xl">
                     <PickMap pos={pos} onPick={pick} fly={fly} />
                     <button data-testid="button-gps" onClick={gps} disabled={geoBusy} className="absolute bottom-3 end-3 z-[500] flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background float-shadow active:scale-95">
@@ -226,7 +231,7 @@ export function ReportModal({ open, onClose, start, onCreated }: {
             <footer className="border-t bg-card px-5 py-3">
               {stage === 1 && (
                 <button data-testid="button-next" disabled={!step1Ok} onClick={() => setStage(2)} className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-foreground py-3.5 font-semibold text-background transition active:scale-[.99] disabled:opacity-30">
-                  {!location.trim() ? t('needLocation') : t('next')}
+                  {photos.length === 0 ? t('needPhoto') : !location.trim() ? t('needLocation') : t('next')}
                   {step1Ok && <ArrowRight className="size-4 rtl:rotate-180" />}
                 </button>
               )}

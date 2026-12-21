@@ -130,6 +130,7 @@ export type NewLocalReport = {
   location: string;
   lat: number;
   lng: number;
+  photos?: string[];
 };
 
 export function createLocalReport(input: NewLocalReport): Report {
@@ -149,7 +150,7 @@ export function createLocalReport(input: NewLocalReport): Report {
     lng: input.lng,
     status: 'pending',
     upvotes: 0,
-    photos: [],
+    photos: input.photos ? [...new Set(input.photos)] : [],
     repairPhotos: [],
     createdAt: now,
     updatedAt: now,

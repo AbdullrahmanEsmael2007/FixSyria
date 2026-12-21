@@ -197,3 +197,38 @@ describe('local store operations', () => {
     unsubscribe();
   });
 });
+
+describe('creation with photos', () => {
+  beforeEach(() => {
+    storageStub.clear();
+  });
+
+  it('stores photos passed at creation and keeps the vote invariant', async () => {
+    const { createLocalReport, getLocalReport } = await loadStore();
+    const created = createLocalReport({
+      title: 'Broken streetlight',
+      category: 'lighting',
+      city: 'Damascus',
+      location: 'Test St',
+      lat: 33.51,
+      lng: 36.29,
+      photos: ['/images/sample-lighting.jpg'],
+    });
+    expect(created.photos).toEqual(['/images/sample-lighting.jpg']);
+    expect(getLocalReport(created.id)!.photos).toEqual(['/images/sample-lighting.jpg']);
+    expect(created.upvotes).toBe((created.recordedUpvotes ?? 0) + (created.demoUpvotes ?? 0));
+  });
+
+  it('defaults to no photos when none are passed', async () => {
+    const { createLocalReport } = await loadStore();
+    const created = createLocalReport({
+      title: 'Open manhole',
+      category: 'sanitation',
+      city: 'Homs',
+      location: 'Al-Zahra St',
+      lat: 34.72,
+      lng: 36.72,
+    });
+    expect(created.photos).toEqual([]);
+  });
+});
