@@ -1,1 +1,12 @@
-{"$schema": "https://unpkg.com/wrangler@4/config-schema.json", "name": "fixsyria", "compatibility_date": "2026-12-21", "assets": {"directory": "./artifacts/fixsyria/dist/public", "not_found_handling": "single-page-application"}}
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "fixsyria",
+  "compatibility_date": "2026-12-21",
+  "assets": {
+    "directory": "./artifacts/fixsyria/dist/public",
+    "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "PNPM_VERSION": "10.34.10"
+  }
+}
