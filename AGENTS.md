@@ -4,8 +4,9 @@ A bilingual civic application for reporting infrastructure issues in Syria, supp
 
 ## Run & operate
 - Install dependencies: `corepack pnpm install` (use `corepack pnpm` — plain `pnpm` may not be on PATH; nested pnpm calls inside lifecycle scripts fail, so root scripts are plain Node).
-- Start the hosting POC locally: `corepack pnpm run dev` — starts only the static web app at http://localhost:5173. The map is at `/` and `/map`.
-- The hosting POC has no runtime API, database, accounts, or login. Seeded demo reports are loaded from `artifacts/fixsyria/src/lib/demo-reports.json`; visitor reports and votes are stored in that visitor's browser `localStorage` and are not shared across browsers.
+- Start the hosting POC locally: `corepack pnpm run dev` — starts only the static web app at http://localhost:5173. The map is at `/` and `/map`; the demo management board is at `/admin`, reached with the header Map/Manage pill (no login).
+- The hosting POC has no runtime API, database, accounts, or login. Seeded demo reports are loaded from `artifacts/fixsyria/src/lib/demo-reports.json`; visitor reports, photos, votes, status edits and merges are stored in that visitor's browser `localStorage` under `fixsyria:local-reports:v2` and are not shared across browsers. Uploaded photos are downscaled in the browser (≤1280 px, JPEG data URLs, ≤5 per report) and never leave the device.
+- Unit tests (local store + photo codec, vitest): `corepack pnpm --filter @workspace/fixsyria run test`.
 - Basemaps use OpenStreetMap raster tiles directly, with visible attribution. Follow the OpenStreetMap tile usage policy.
 - Full typecheck: `corepack pnpm run typecheck`. Static production build: `corepack pnpm run build`; output is `artifacts/fixsyria/dist/public`.
 - API codegen: `corepack pnpm --filter @workspace/api-spec run codegen`
@@ -25,8 +26,8 @@ A bilingual civic application for reporting infrastructure issues in Syria, supp
 ## Product and boundaries
 - Geographic focus: Damascus, Aleppo, Homs, Latakia, Damascus University and Al-Baath University.
 - English/LTR and Arabic/RTL; light/dark map modes.
-- The hosting POC is a browser-local map demo. Reports and votes created by a visitor stay in that browser's local storage; they are not sent to a server or shared with other visitors.
-- The legacy API, database, admin, and upload workspaces remain in the repository for the original backend implementation; they are not routed or started by this hosting POC.
+- The hosting POC is a browser-local map-and-manage demo. Reports, photos, votes, status changes and merges created by a visitor stay in that browser's local storage; they are not sent to a server or shared with other visitors.
+- The legacy API, database, and upload workspaces remain in the repository for the original backend implementation; they are not routed or started by this hosting POC. The `/admin` page is a local-data port of the legacy admin board: the Map/Manage pill is a public demonstration toggle, not role-based security.
 - Potential issue reports cover hazards before failure, such as cracking walls and weakened utility poles. Homs examples are illustrative, not verified hazards.
 - The legacy API includes public demonstration management endpoints; they are not exposed by the hosting POC.
 - In the hosting POC, each browser profile can upvote each report once. The vote is local and is not Sybil-resistant or shared.
