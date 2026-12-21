@@ -13,15 +13,15 @@ corepack pnpm --filter @workspace/fixsyria run test
 
 The production files are written to `artifacts/fixsyria/dist/public`. No server process or environment secrets are required. The test command runs the vitest suite for the browser-local report store and the photo codec.
 
-## Deploy with Cloudflare Pages
+## Deploy with Cloudflare
 
-Connect this repository to Cloudflare Pages and use the `cloudflare-pages-poc` branch:
+Two shapes work with no code changes.
 
-- **Root directory:** `/` (repository root)
-- **Build command:** `pnpm run build`
-- **Build output directory:** `artifacts/fixsyria/dist/public`
+**Worker with connected Git (the `fixsyria` Worker).** The root `wrangler.jsonc` defines an assets-only Worker that serves the build output with SPA fallback, so `/map` and `/admin` resolve. In the Worker's build settings use: production branch `cloudflare-pages-poc`, build command `pnpm install && pnpm run build`, deploy command `npx wrangler deploy`, and the build environment variable `PNPM_VERSION` = `10.34.10`.
 
-The root `package.json` pins pnpm 10.34.10 for frozen-lockfile installs. If the build image does not honor that pin, set the Pages environment variable `PNPM_VERSION` to `10.34.10`. Pages serves the Vite build, and `public/_redirects` routes app paths such as `/map` back to the SPA entry point.
+**Cloudflare Pages.** Connect this repository and the `cloudflare-pages-poc` branch with root directory `/`, build command `pnpm install && pnpm run build`, build output directory `artifacts/fixsyria/dist/public`, and `PNPM_VERSION` = `10.34.10`. Pages serves the Vite build, and `public/_redirects` routes app paths such as `/map` back to the SPA entry point.
+
+The root `package.json` pins pnpm 10.34.10 for frozen-lockfile installs; Cloudflare build images default to an older pnpm unless `PNPM_VERSION` is set, which otherwise causes `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`.
 
 The reports in `artifacts/fixsyria/src/lib/demo-reports.json` are illustrative shared seed content (19 reports across Damascus, Aleppo, Homs and Latakia). New reports, photos, votes, status changes and merges are saved to the visitor's browser `localStorage` under `fixsyria:local-reports:v2`; they persist in that browser but are not uploaded or visible to other visitors. Photos never leave the browser: uploads are downscaled to at most 1280 px and stored as compressed JPEG data URLs (up to 5 per report). Clearing site data resets the visitor's changes and reloads the demo reports. The Manage view and merges are a public demonstration on this local data — not secure staff access.
 
