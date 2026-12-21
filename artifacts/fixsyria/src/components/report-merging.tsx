@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import {
-  useListReports, useMergeReport, getListReportsQueryKey, getGetReportQueryKey,
-  type ListReportsParams, type MergedReport, type Report,
-} from '@workspace/api-client-react';
+import type { MergedReport, Report } from '@workspace/api-client-react';
 import { AlertTriangle, Archive, ChevronDown, GitMerge, Loader2, MapPin, RotateCw, Search, X } from 'lucide-react';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { STATUS_COLOR, num, rLoc, rTitle, type CityId } from '@/lib/domain';
 import { useInvalidateReports } from '@/hooks/use-fixsyria';
+import { LocalStoreError, mergeLocalReports } from '@/lib/local-reports';
+import { useLocalReportList } from '@/hooks/use-local-reports';
 import { Photo, StatusPill } from './bits';
 import { cn } from '@/lib/utils';
 import { LandmarkPhotoNote } from './landmark-photo-credit';
@@ -127,9 +125,7 @@ export function MergeControl({ source, blocked, onPendingChange, onMerged }: {
 }) {
   const { t, lang } = useI18n();
   const L = useL();
-  const qc = useQueryClient();
   const invalidate = useInvalidateReports();
-  const merge = useMergeReport();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [allCities, setAllCities] = useState(false);
@@ -137,9 +133,9 @@ export function MergeControl({ source, blocked, onPendingChange, onMerged }: {
   const [confirming, setConfirming] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
+  const [pending, setPending] = useState(false);
 
-  const params: ListReportsParams = useMemo(() => (allCities ? { sort: 'priority' } : { sort: 'priority', city: source.city }), [allCities, source.city]);
-  const list = useListReports(params, { query: { queryKey: getListReportsQueryKey(params), enabled: open } });
+  const list = useLocalReportList(allCities ? { sort: 'priority' } : { sort: 'priority', city: source.city });
   const candidates = useMemo(() => {
     const s = q.trim().toLowerCase();
     return (list.data ?? []).filter((r) => r.id !== source.id && (!s || [r.title, r.titleAr, r.location, r.locationAr, String(r.id)].some((x) => x?.toLowerCase().includes(s))));
@@ -151,21 +147,17 @@ export function MergeControl({ source, blocked, onPendingChange, onMerged }: {
   const go = async () => {
     if (!target) return;
     setErr(null); setConflict(false);
-    onPendingChange(true);
+    setPending(true); onPendingChange(true);
     try {
-      const canonical = await merge.mutateAsync({ id: source.id, data: { targetId: target.id, targetUpdatedAt: target.updatedAt, sourceUpdatedAt: source.updatedAt } });
-      qc.setQueryData(getGetReportQueryKey(target.id), canonical);
-      qc.invalidateQueries({ queryKey: getGetReportQueryKey(source.id) });
-      invalidate(target.id);
-      onPendingChange(false);
+      const canonical = mergeLocalReports(source.id, target.id, { sourceUpdatedAt: source.updatedAt, targetUpdatedAt: target.updatedAt });
+      invalidate(canonical.id);
+      setPending(false); onPendingChange(false);
       onMerged(canonical);
     } catch (e) {
-      onPendingChange(false);
-      const status = (e as { status?: number }).status;
-      if (status === 409) {
+      setPending(false); onPendingChange(false);
+      if (e instanceof LocalStoreError && e.kind === 'conflict') {
         setConflict(true);
         setConfirming(false);
-        await Promise.all([list.refetch(), qc.invalidateQueries({ queryKey: getListReportsQueryKey() }), qc.invalidateQueries({ queryKey: getGetReportQueryKey(source.id) })]);
       } else {
         setErr((e as Error).message || L('Merge failed', 'فشل الدمج'));
       }
@@ -182,7 +174,6 @@ export function MergeControl({ source, blocked, onPendingChange, onMerged }: {
       </div>
     );
 
-  const pending = merge.isPending;
   return (
     <div data-testid="section-merge" className="rounded-2xl border p-4">
       <div className="flex items-center justify-between gap-2">
