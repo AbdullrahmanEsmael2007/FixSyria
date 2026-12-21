@@ -10,7 +10,7 @@ This is a **demonstration project**. The data is sample data, the photos are gen
 
 ## See it
 
-There is no hosted instance yet — [run it locally](#run-it-locally) to try it.
+Try the hosted application at [fixsyria.abdullrahman4it.workers.dev](https://fixsyria.abdullrahman4it.workers.dev/), or [run it locally](#run-it-locally).
 
 The map, with proximity-based issue markers and a filterable, upvotable report list:
 
