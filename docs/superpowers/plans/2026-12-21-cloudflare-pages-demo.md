@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-21-cloudflare-pages-demo-design.md`
 
-**Worktree:** `C:\Dev\Projects\FixSyria\.worktrees\cloudflare-pages-poc` (branch `cloudflare-pages-poc`). All paths below are relative to `artifacts/fixsyria/` unless noted. Use `corepack pnpm` for every package command.
+**Worktree:** `C:\Dev\Projects\FixSyria-demo` (branch `cloudflare-pages-poc`). All paths below are relative to `artifacts/fixsyria/` unless noted. Use `corepack pnpm` for every package command.
 
 ## Global Constraints
 
