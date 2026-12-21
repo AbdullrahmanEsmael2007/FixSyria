@@ -17,8 +17,8 @@ export function useLocalReportList(params: Parameters<typeof getLocalReportList>
 }
 
 export function useLocalReport(id: number) {
-  const reports = useSyncExternalStore(subscribeToReports, getReportSnapshot, getReportSnapshot);
-  const data = reports.find((report) => report.id === id);
+  useSyncExternalStore(subscribeToReports, getReportSnapshot, getReportSnapshot);
+  const data = getLocalReport(id);
   return {
     data,
     isLoading: false,
