@@ -15,7 +15,7 @@ The production files are written to `artifacts/fixsyria/dist/public`. No server 
 
 ## Deploy with Cloudflare
 
-Two shapes work with no code changes.
+Two shapes work with no code changes. The live demo for this branch is served at `https://fixsyria.abdullrahman4it.workers.dev`.
 
 **Worker with connected Git (the `fixsyria` Worker).** The root `wrangler.jsonc` defines an assets-only Worker that serves the build output with SPA fallback, so `/map` and `/admin` resolve. In the Worker's build settings use: production branch `cloudflare-pages-poc`, build command `pnpm install && pnpm run build`, deploy command `npx wrangler deploy`, and the build environment variable `PNPM_VERSION` = `10.34.10`.
 
