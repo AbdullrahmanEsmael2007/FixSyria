@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, type Point } from 'framer-motion';
-import { useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/hooks/use-demo-auth';
-import {
-  useListReports, useUpdateReport, useDeleteReport, getReport, getListReportsQueryKey, getGetReportQueryKey,
-  type ListReportsParams, type Report, type ReportStatus,
-} from '@workspace/api-client-react';
+import type { Report, ReportStatus } from '@workspace/api-client-react';
 import { AlertTriangle, ArrowBigUp, ArrowLeft, ArrowRight, CheckCircle2, Loader2, MapPin, RotateCw, ShieldAlert, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useI18n } from '@/lib/i18n';
 import { CITIES, STATUSES, STATUS_COLOR, ago, catIcon, num, rLoc, rTitle, type CityId } from '@/lib/domain';
-import { POLL, saveIntent, takeIntent, useInvalidateReports } from '@/hooks/use-fixsyria';
+import { useInvalidateReports } from '@/hooks/use-fixsyria';
+import { deleteLocalReport, getLocalReport, LocalStoreError, updateLocalReport } from '@/lib/local-reports';
+import { useLocalReportList } from '@/hooks/use-local-reports';
 import { Logo, NavControls } from '@/components/top-bar';
 import { Photo, StatusPill } from '@/components/bits';
 import { BeforeAfter, StatusTrack } from '@/components/report-detail';
@@ -29,10 +26,10 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, 
 function proofDraft(r: Report): string[] {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(`fs:proof:${r.id}`) || 'null');
-    if(Array.isArray(value) && value.every(p => typeof p === 'string' && (r.repairPhotos.includes(p) || /^\/api\/storage\/objects\/uploads\/[a-f0-9-]+$/.test(p)))) {
+    if(Array.isArray(value) && value.every(p => typeof p === 'string' && (r.repairPhotos.includes(p) || p.startsWith('data:image/') || p.startsWith('/images/')))) {
       return [...new Set([...r.repairPhotos,...value])];
     }
-  } catch { /* Invalid drafts never replace the saved server photos. */ }
+  } catch { /* Invalid drafts never replace the saved photos. */ }
   return r.repairPhotos;
 }
 
@@ -42,32 +39,31 @@ function useReportUpdate() {
   const { t } = useI18n();
   const { toast } = useToast();
   const invalidate = useInvalidateReports();
-  const qc = useQueryClient();
-  const m = useUpdateReport();
-  const fn = useRef(m.mutateAsync);
-  fn.current = m.mutateAsync;
-  const sync = (updated: Report) => {
-    qc.setQueryData(getGetReportQueryKey(updated.id), updated);
-    qc.setQueriesData<Report[]>({ queryKey: getListReportsQueryKey() }, old => old?.map(item => item.id === updated.id ? updated : item));
-  };
+  const [pending, setPending] = useState(false);
+  const [vars, setVars] = useState<{ id: number } | null>(null);
   const refresh = async (id: number) => {
-    const latest = await getReport(id);
-    sync(latest);
+    const latest = getLocalReport(id);
+    if (!latest) throw new Error(t('loadError'));
     return latest;
   };
   const run = async (r: Report, data: Patch, quiet = false) => {
+    setPending(true);
+    setVars({ id: r.id });
     try {
-      const updated = await fn.current({ id: r.id, data });
-      sync(updated);
+      const updated = updateLocalReport(r.id, data);
       if (!quiet && data.status) toast({ title: t('statusUpdated'), description: `${rTitle(r, 'en')} → ${t(`st_${data.status}` as const)}` });
-      invalidate(r.id);
+      invalidate(updated.id);
       return true;
     } catch (e) {
-      toast({ title: t('updateFailed'), description: (e as Error).message, variant: 'destructive' });
+      const msg = e instanceof LocalStoreError && e.kind === 'quota' ? t('storageFull') : (e as Error).message;
+      toast({ title: t('updateFailed'), description: msg, variant: 'destructive' });
       return false;
+    } finally {
+      setPending(false);
+      setVars(null);
     }
   };
-  return { run, refresh, pending: m.isPending, vars: m.variables };
+  return { run, refresh, pending, vars };
 }
 
 function Card({ r, onOpen, onMove, busy, dragDisabled, drag }: { r: Report; onOpen: () => void; onMove: (s: ReportStatus) => void; busy: boolean; dragDisabled: boolean; drag: IssueDrag }) {
@@ -100,21 +96,23 @@ function Card({ r, onOpen, onMove, busy, dragDisabled, drag }: { r: Report; onOp
 }
 
 function DeleteConfirm({ r, onCancel, onDeleted }: { r: Report; onCancel: () => void; onDeleted: () => void }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const L = useL();
-  const qc = useQueryClient();
   const invalidate = useInvalidateReports();
-  const del = useDeleteReport();
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const go = async () => {
     setErr(null);
+    setBusy(true);
     try {
-      await del.mutateAsync({ id: r.id });
-      qc.removeQueries({ queryKey: getGetReportQueryKey(r.id) });
+      deleteLocalReport(r.id);
       invalidate();
       onDeleted();
     } catch (e) {
-      setErr((e as Error).message || L('Delete failed', 'فشل الحذف'));
+      const kind = e instanceof LocalStoreError ? e.kind : null;
+      setErr(kind === 'provenance' ? t('provenanceDelete') : kind === 'quota' ? t('storageFull') : (e as Error).message || L('Delete failed', 'فشل الحذف'));
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -124,9 +122,9 @@ function DeleteConfirm({ r, onCancel, onDeleted }: { r: Report; onCancel: () => 
       <p className="mt-1 text-xs text-muted-foreground">{L('The report and all of its votes will be removed. This cannot be undone.', 'سيتم حذف البلاغ وجميع أصواته. لا يمكن التراجع عن ذلك.')}</p>
       {err && <p data-testid="text-delete-error" className="mt-2 text-xs font-semibold text-[hsl(var(--st-open))]">{err}</p>}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button data-testid="button-cancel-delete" disabled={del.isPending} onClick={onCancel} className="h-10 rounded-xl bg-secondary text-sm font-semibold disabled:opacity-40">{L('Cancel', 'إلغاء')}</button>
-        <button data-testid="button-confirm-delete" disabled={del.isPending} onClick={go} className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--st-open))] text-sm font-semibold text-white disabled:opacity-60">
-          {del.isPending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}{err ? L('Retry delete', 'أعد المحاولة') : L('Delete', 'حذف')}
+        <button data-testid="button-cancel-delete" disabled={busy} onClick={onCancel} className="h-10 rounded-xl bg-secondary text-sm font-semibold disabled:opacity-40">{L('Cancel', 'إلغاء')}</button>
+        <button data-testid="button-confirm-delete" disabled={busy} onClick={go} className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[hsl(var(--st-open))] text-sm font-semibold text-white disabled:opacity-60">
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}{err ? L('Retry delete', 'أعد المحاولة') : L('Delete', 'حذف')}
         </button>
       </div>
     </div>
@@ -255,7 +253,7 @@ function ManagePanel({ r, onClose }: { r: Report; onClose: () => void }) {
             <p className="mb-3 text-xs text-muted-foreground">{t('proofHint')}</p>
             <BeforeAfter before={r.photos[0]} after={proof[0]} />
             <div className="mt-3">
-              <PhotoPicker value={proof} onChange={onProof} onUploadingChange={setUploading} max={proof.length + 5} disabled={busy} preserveExisting label={t('uploadProof')} testId="proof" onBeforeLogin={() => saveIntent({ kind: 'proof', id: r.id })} />
+              <PhotoPicker value={proof} onChange={onProof} onUploadingChange={setUploading} max={proof.length + 5} disabled={busy} preserveExisting label={t('uploadProof')} testId="proof" />
             </div>
             {saveErr && (
               <button data-testid="button-retry-proof" disabled={busy} onClick={() => saveProof(proof)} className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-secondary text-sm font-semibold disabled:opacity-40">
@@ -286,10 +284,9 @@ function ManagePanel({ r, onClose }: { r: Report; onClose: () => void }) {
 }
 
 export default function Admin() {
-  const { t, lang, adminMode } = useI18n();
+  const { t, lang } = useI18n();
   const L = useL();
   const { toast } = useToast();
-  const { isAuthenticated } = useAuth();
   const [city, setCity] = useState<CityId | ''>('');
   const [openId, setOpenId] = useState<number | null>(null);
   const [tab, setTab] = useState<ReportStatus>(STATUSES[0]);
@@ -298,8 +295,7 @@ export default function Admin() {
   const [checkingId, setCheckingId] = useState<number | null>(null);
   const moveLock = useRef(false);
   const { run, refresh, pending, vars } = useReportUpdate();
-  const params: ListReportsParams = useMemo(() => (city ? { sort: 'priority', city } : { sort: 'priority' }), [city]);
-  const list = useListReports(params, { query: { queryKey: getListReportsQueryKey(params), refetchInterval: POLL, enabled: adminMode } });
+  const list = useLocalReportList(city ? { sort: 'priority', city } : { sort: 'priority' });
   const reports = useMemo(() => [...(list.data ?? [])].sort((a, b) => b.upvotes - a.upvotes), [list.data]);
   const open = reports.find((r) => r.id === openId) ?? null;
   const dragged = reports.find((r) => r.id === dragId);
@@ -308,7 +304,7 @@ export default function Admin() {
     moveLock.current = true;
     setCheckingId(r.id);
     try {
-      // Other sessions may have saved proof since the last polling cycle.
+      // Another tab may have saved proof since this view was drawn.
       const latest = await refresh(r.id);
       if (status === latest.status) return;
       if (status === 'resolved' && !latest.repairPhotos.length) {
