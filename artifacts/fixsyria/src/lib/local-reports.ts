@@ -1,11 +1,11 @@
 import type { Report, ReportCategory, ReportStatus } from '@workspace/api-client-react';
 import demoReports from './demo-reports.json';
 
-const STORAGE_KEY = 'fixsyria:local-reports:v1';
+const STORAGE_KEY = 'fixsyria:local-reports:v2';
 const listeners = new Set<() => void>();
 let snapshot: Report[] | undefined;
 
-type DemoReport = Omit<Report, 'id' | 'photos' | 'repairPhotos' | 'createdAt' | 'updatedAt' | 'voted' | 'recordedUpvotes' | 'demoUpvotes'> & {
+type DemoReport = Omit<Report, 'id' | 'createdAt' | 'updatedAt' | 'voted' | 'recordedUpvotes' | 'demoUpvotes'> & {
   ageHours: number;
 };
 
@@ -30,8 +30,6 @@ function seedReports(): Report[] {
     return {
       ...report,
       id: index + 1,
-      photos: [],
-      repairPhotos: [],
       createdAt,
       updatedAt: createdAt,
       voted: false,
@@ -48,7 +46,13 @@ function readReports(): Report[] {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
     return seeded;
   }
-  const parsed: unknown = JSON.parse(stored);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stored);
+  } catch {
+    localStorage.removeItem(STORAGE_KEY);
+    throw new Error('Saved FixSyria reports are invalid. Clear this site’s local storage to reset the demo.');
+  }
   if (!isReportList(parsed)) {
     throw new Error('Saved FixSyria reports are invalid. Clear this site’s local storage to reset the demo.');
   }
