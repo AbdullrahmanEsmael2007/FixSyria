@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { useI18n, type TKey } from '@/lib/i18n';
-import { upvoteLocalReport } from '@/lib/local-reports';
+import { useI18n } from '@/lib/i18n';
+import { LocalStoreError, upvoteLocalReport } from '@/lib/local-reports';
+import { encodePhoto, validatePhoto } from '@/lib/photo-codec';
 
 export const POLL = 30_000;
 
@@ -8,19 +9,20 @@ export function useInvalidateReports() {
   return useCallback((_id?: number) => {}, []);
 }
 
-const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'] as const;
-type Allowed = (typeof ALLOWED)[number];
-
-export class UploadError extends Error {
-  constructor(public key: TKey | null, msg: string, public unauthorized = false) { super(msg); }
-}
+export { UploadError } from '@/lib/photo-codec';
 
 export function usePhotoUpload() {
+  const [busy, setBusy] = useState(0);
   const upload = useCallback(async (file: File): Promise<string> => {
-    if (!ALLOWED.includes(file.type as Allowed)) throw new UploadError('badType', 'bad type');
-    throw new UploadError(null, 'Photo uploads are not available in this local-only demo.');
+    setBusy((n) => n + 1);
+    try {
+      validatePhoto(file);
+      return await encodePhoto(file);
+    } finally {
+      setBusy((n) => n - 1);
+    }
   }, []);
-  return { upload, uploading: false };
+  return { upload, uploading: busy > 0 };
 }
 
 export function useVote() {
@@ -28,15 +30,18 @@ export function useVote() {
   const invalidate = useInvalidateReports();
   const [pending, setPending] = useState(false);
   const vote = useCallback(
-    async (id: number) => {
+    async (id: number, photo?: string | string[]) => {
       setPending(true);
       try {
-        const { report, alreadyVoted } = upvoteLocalReport(id);
+        const photos = photo === undefined ? undefined : Array.isArray(photo) ? photo : [photo];
+        const { report, alreadyVoted } = upvoteLocalReport(id, photos);
         invalidate(id);
+        if (alreadyVoted && photos?.length) return { ok: true as const, msg: t('evidenceSaved'), report };
         if (alreadyVoted) return { ok: false as const, msg: t('alreadyVoted'), report };
         return { ok: true as const, msg: t('upvoteThanks'), report };
       } catch (e) {
-        return { ok: false as const, msg: (e as Error).message };
+        const msg = e instanceof LocalStoreError && e.kind === 'quota' ? t('storageFull') : (e as Error).message;
+        return { ok: false as const, msg };
       } finally {
         setPending(false);
       }
