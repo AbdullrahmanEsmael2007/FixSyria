@@ -57,3 +57,6 @@ Thumbs.db
 
 # Separate video project kept local (large rendered media)
 /gov-promo/
+
+# Isolated git worktrees for branch work
+.worktrees/
