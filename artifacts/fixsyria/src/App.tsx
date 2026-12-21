@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import Explore from '@/pages/explore';
+import Admin from '@/pages/admin';
 import { AppPrefsProvider } from '@/lib/i18n';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
@@ -18,6 +19,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Explore} />
         <Route path="/map" component={Explore} />
+        <Route path="/admin" component={Admin} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>

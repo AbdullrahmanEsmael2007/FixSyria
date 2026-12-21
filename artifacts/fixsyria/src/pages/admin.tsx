@@ -340,12 +340,6 @@ export default function Admin() {
     },
   });
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const i = takeIntent('proof');
-    if (i && i.kind === 'proof') setOpenId(i.id);
-  }, [isAuthenticated]);
-
   const counts = Object.fromEntries(STATUSES.map((s) => [s, reports.filter((r) => r.status === s).length])) as Record<ReportStatus, number>;
 
   return (
