@@ -1,3 +1,0 @@
-- [Product scope](product-scope.md) — Syrian civic reporting; bilingual experience and intentionally public demo management.
-- [Schema safety](schema-safety.md) — never resolve schema-push prompts by truncating populated reports; use non-destructive additive changes.
-- [Sidebar browsing UX](sidebar-browsing-ux.md) — automatic compact mode must not move targets on hover or hide focused controls.

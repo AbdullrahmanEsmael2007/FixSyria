@@ -60,3 +60,9 @@ Thumbs.db
 
 # Isolated git worktrees for branch work
 .worktrees/
+
+# Agent working files and internal docs: local only, not part of the product repo
+/.agents/
+/.koder/
+/docs/
+/AGENTS.md
